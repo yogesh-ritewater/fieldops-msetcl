@@ -708,7 +708,7 @@ export function ReportsPage() {
           <p className="mb-2 text-xs font-medium uppercase tracking-wide text-gray-400">
             Survey approvals, by stage
           </p>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-5">
             {SURVEY_APPROVAL_STAGES.map((stage, i) => (
               <button
                 key={stage.key}
