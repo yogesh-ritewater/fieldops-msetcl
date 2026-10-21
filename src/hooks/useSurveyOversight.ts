@@ -49,7 +49,13 @@ export function useSurveyOversight(filter: SurveyStatusFilter) {
       const base = collection(db, 'surveyReports');
       const orderConstraints = filter === 'all'
         ? [orderBy('updatedAt', 'desc')]
-        : [where('status', '==', filter), orderBy('updatedAt', 'desc')];
+        : filter === 'changes_requested'
+          // Also in_progress: a sent-back survey the FE has started reworking
+          // is stored as in_progress but shown as Changes Requested. The page
+          // keeps only the ones that display under this pill. 'in' uses the
+          // same (status, updatedAt) index as '=='.
+          ? [where('status', 'in', ['changes_requested', 'in_progress']), orderBy('updatedAt', 'desc')]
+          : [where('status', '==', filter), orderBy('updatedAt', 'desc')];
       return getDocs(
         after
           ? query(base, ...orderConstraints, startAfter(after), limit(PAGE_SIZE))

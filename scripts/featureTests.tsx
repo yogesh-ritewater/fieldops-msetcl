@@ -38,6 +38,7 @@ import { deriveSupplyQuantities, applyDerivedQuantities, DERIVED_ITEM_KEYS } fro
 import { BoqTable } from '@/components/survey/SurveyPreview';
 import { TaskTemplateEditor } from '@/components/projects/TaskTemplateEditor';
 import { useReports } from '@/hooks/useReports';
+import { displaySurveyStatus } from '@/lib/surveyDisplayStatus';
 import type { SiteTask, SurveyReport, TaskTemplate, SurveyBoqLine } from '@/types';
 
 // ─── Tiny assertion harness ───────────────────────────────────────────────────
@@ -858,6 +859,20 @@ function testSurveyTracker(): void {
   eq('buckets add up', [counts.total, counts.not_started, counts.submitted, counts.approved], [3, 1, 1, 1]);
 }
 
+function testDisplayStatus(): void {
+  section('Sent-back survey keeps showing Changes Requested while the FE reworks it');
+  const sentBack = [{ status: 'changes_requested' }, { status: 'pending' }];
+  eq('G106 case: in progress after a send-back reads Changes Requested',
+    displaySurveyStatus({ status: 'in_progress', approvalStages: sentBack }), 'changes_requested');
+  eq('in progress after an earlier submission reads Changes Requested',
+    displaySurveyStatus({ status: 'in_progress', approvalStages: [], submittedAt: new Date() }), 'changes_requested');
+  eq('a first-time in-progress survey stays In Progress',
+    displaySurveyStatus({ status: 'in_progress', approvalStages: [{ status: 'pending' }], submittedAt: null }), 'in_progress');
+  eq('resubmitted (pending approval) is not affected',
+    displaySurveyStatus({ status: 'pending_approval', approvalStages: sentBack }), 'pending_approval');
+  eq('approved is not affected', displaySurveyStatus({ status: 'approved', approvalStages: sentBack }), 'approved');
+}
+
 function testDelta(): void {
   section('8. Delta autosave');
   const base = { surveyorName: 'K', feeders: [{ uid: 'f1', photos: [] }], draftSyncToken: 't1' };
@@ -917,6 +932,7 @@ function testDelta(): void {
 
 export async function runFeatureTests(): Promise<number> {
   testLifecycle();
+  testDisplayStatus();
   testRetiredSteps();
   testResubmitAfterChangesRequested();
   testProjectCreation();

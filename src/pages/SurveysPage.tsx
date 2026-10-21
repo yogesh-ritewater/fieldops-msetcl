@@ -7,6 +7,7 @@ import { listDrafts }            from '@/lib/surveyDraftStore';
 import { useSurveySubmitQueue }  from '@/lib/surveySubmitQueue';
 import { Skeleton }              from '@/components/ui/skeleton';
 import { FilterPills }           from '@/components/ui/filter-pills';
+import { displaySurveyStatus } from '@/lib/surveyDisplayStatus';
 import type { WorkOrder, WorkOrderStatus } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -78,8 +79,8 @@ function WorkOrderRow({
           <span className="text-sm font-bold text-gray-900 font-mono leading-snug truncate">
             {workOrder.siteCode}
           </span>
-          <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_BADGE[workOrder.status]}`}>
-            {STATUS_LABEL[workOrder.status]}
+          <span className={`text-xs font-medium px-2 py-0.5 rounded-full shrink-0 ${STATUS_BADGE[displaySurveyStatus(workOrder)]}`}>
+            {STATUS_LABEL[displaySurveyStatus(workOrder)]}
           </span>
         </div>
         {/* Substation name, matching AdminSurveyOversightPage's row so the
@@ -142,14 +143,17 @@ export function SurveysPage() {
       STATUS_PILLS.map((p) => [p.key, 0]),
     ) as Record<SurveyFilter, number>;
     base.all = workOrders.length;
-    workOrders.forEach((w) => { base[w.status] = (base[w.status] ?? 0) + 1; });
+    workOrders.forEach((w) => {
+      const s = displaySurveyStatus(w);
+      base[s] = (base[s] ?? 0) + 1;
+    });
     return base;
   }, [workOrders]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return workOrders.filter((w) => {
-      if (activeFilter !== 'all' && w.status !== activeFilter) return false;
+      if (activeFilter !== 'all' && displaySurveyStatus(w) !== activeFilter) return false;
       if (!q) return true;
       // Substation name first — it is what an engineer actually knows a site
       // by; the codes are there for anyone reading off a work order.

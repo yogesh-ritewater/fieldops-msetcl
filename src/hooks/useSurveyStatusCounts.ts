@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { collection, query, where, getCountFromServer } from 'firebase/firestore';
+import { collection, query, where, getCountFromServer, getDocs } from 'firebase/firestore';
+import { mapSurveyReport } from '@/hooks/useSurveyReport';
+import { isReworkingAfterSendBack } from '@/lib/surveyDisplayStatus';
 import { db } from '@/firebase/config';
 import type { SurveyStatusFilter } from '@/hooks/useSurveyOversight';
 import type { WorkOrderStatus } from '@/types';
@@ -60,6 +62,20 @@ export function useSurveyStatusCounts(statuses: readonly WorkOrderStatus[]) {
 
         const next: SurveyStatusCounts = {};
         snaps.forEach((snap, i) => { next[keys[i]] = snap.data().count; });
+
+        // A count query cannot tell a sent-back survey being reworked from a
+        // first-time in-progress one, so read the in-progress surveys (a small
+        // set) and move the reworked ones to Changes Requested — the pills
+        // then match the badges on the rows.
+        if (statuses.includes('in_progress') && statuses.includes('changes_requested')) {
+          const inProgress = await getDocs(query(base, where('status', '==', 'in_progress')));
+          if (cancelled) return;
+          const reworking = inProgress.docs
+            .filter((d) => isReworkingAfterSendBack(mapSurveyReport(d.id, d.data())))
+            .length;
+          next.in_progress = (next.in_progress ?? 0) - reworking;
+          next.changes_requested = (next.changes_requested ?? 0) + reworking;
+        }
         setCounts(next);
       } catch (err) {
         if (cancelled) return;

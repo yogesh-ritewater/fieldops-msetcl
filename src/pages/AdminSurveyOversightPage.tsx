@@ -7,6 +7,7 @@ import { useSurveyStatusCounts } from '@/hooks/useSurveyStatusCounts';
 import { Button }   from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
+import { displaySurveyStatus, isReworkingAfterSendBack } from '@/lib/surveyDisplayStatus';
 import type { SurveyStatusFilter } from '@/hooks/useSurveyOversight';
 import type { SurveyReport, WorkOrderStatus } from '@/types';
 
@@ -84,6 +85,8 @@ function currentStageSummary(survey: SurveyReport): { label: string; state: stri
   // 'changes_requested' (they cannot rewrite the approval record) while the
   // document is back to pending_approval and genuinely awaiting this stage.
   const state =
+    // Sent back, and the FE has started fixing it (stored status is in_progress).
+    isReworkingAfterSendBack(survey) ? 'sent back — FE reworking' :
     survey.status === 'changes_requested' ? 'changes requested' :
     survey.status === 'pending_approval'  ? 'pending' :
     'not yet submitted';
@@ -93,6 +96,7 @@ function currentStageSummary(survey: SurveyReport): { label: string; state: stri
 
 function SurveyOversightRow({ survey, onOpen }: { survey: SurveyReport; onOpen: () => void }) {
   const stage = currentStageSummary(survey);
+  const shown = displaySurveyStatus(survey);
 
   return (
     <div
@@ -110,8 +114,8 @@ function SurveyOversightRow({ survey, onOpen }: { survey: SurveyReport; onOpen: 
           )}
         </div>
         <div className="flex shrink-0 flex-col items-end gap-1">
-          <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', STATUS_BADGE[survey.status])}>
-            {STATUS_LABEL[survey.status]}
+          <span className={cn('text-xs font-medium px-2 py-0.5 rounded-full', STATUS_BADGE[shown])}>
+            {STATUS_LABEL[shown]}
           </span>
           {/* Which of the three stages the survey is sitting at — the status
               badge alone can't distinguish "pending approval at stage 1" from
@@ -171,12 +175,17 @@ export function AdminSurveyOversightPage() {
   // The selected pill narrows search results in JS rather than in Firestore —
   // the set is small (surveys at a few matched sites) and it keeps the search
   // query to a single `in` filter, needing no composite index.
+  // By the status the badge SHOWS — a sent-back survey the FE is reworking
+  // counts as Changes Requested, never In Progress (see surveyDisplayStatus).
   const searchResults = filter === 'all'
     ? search.results
-    : search.results.filter((s) => s.status === filter);
+    : search.results.filter((s) => displaySurveyStatus(s) === filter);
 
   // One list, two sources.
-  const rows      = search.active ? searchResults  : surveys;
+  // Browsing, the query for a status can return a few surveys that display
+  // under another pill (see useSurveyOversight) — keep only this pill's.
+  const browseRows = filter === 'all' ? surveys : surveys.filter((s) => displaySurveyStatus(s) === filter);
+  const rows      = search.active ? searchResults  : browseRows;
   const isLoading = search.active ? search.loading : loading;
 
   function clearSearch() {
@@ -234,7 +243,7 @@ export function AdminSurveyOversightPage() {
           const count = search.active
             ? (key === 'all'
                 ? search.results.length
-                : search.results.filter((s) => s.status === key).length)
+                : search.results.filter((s) => displaySurveyStatus(s) === key).length)
             : counts[key];
           return (
             <button
