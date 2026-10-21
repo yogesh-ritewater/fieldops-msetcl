@@ -19,6 +19,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { exportToCsv } from '@/utils/exportToCsv';
 import { getStatusColour, getStatusLabel } from '@/lib/taskUtils';
 import { cn } from '@/lib/utils';
+import { displaySurveyStatus } from '@/lib/surveyDisplayStatus';
 import { IN_HOUSE_VENDOR_ID, type TaskStatus, type User } from '@/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -200,7 +201,14 @@ function vendorIdOf(u: User): string | null {
 
 export function ReportsPage() {
   const { tasks: allTasks, loading: tasksLoading } = useAllSiteTasks();
-  const { surveys: allSurveys } = useAllSurveys();
+  const { surveys: storedSurveys } = useAllSurveys();
+  // Reported by the status the lists SHOW: a sent-back survey the FE is
+  // reworking is stored as in_progress but counts as Changes Requested (see
+  // surveyDisplayStatus). Copies for this page only — nothing is written.
+  const allSurveys = useMemo(
+    () => storedSurveys.map((s) => ({ ...s, status: displaySurveyStatus(s) })),
+    [storedSurveys],
+  );
   const { sites } = useSiteStore();
   const { users } = useUserStore();
   const { vendors } = useVendorStore();

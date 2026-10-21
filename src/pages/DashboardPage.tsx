@@ -19,6 +19,7 @@ import { SiteTaskDetailDrawer }     from '@/components/siteTasks/SiteTaskDetailD
 import { AdminMap }                  from '@/components/map/AdminMap';
 import { Skeleton }                  from '@/components/ui/skeleton';
 import { cn }                        from '@/lib/utils';
+import { displaySurveyStatus }       from '@/lib/surveyDisplayStatus';
 import type { SiteTask } from '@/types';
 import type { ReviewHistoryEntry } from '@/hooks/useMyReviewHistory';
 
@@ -313,7 +314,9 @@ export function DashboardPage() {
 
   const surveyStats = useMemo(() => ({
     all:         assignedWorkOrders.length,
-    in_progress: assignedWorkOrders.filter((w) => w.status === 'in_progress').length,
+    // By the status the Surveys list shows: a sent-back survey being reworked
+    // is Changes Requested, not In Progress (see surveyDisplayStatus).
+    in_progress: assignedWorkOrders.filter((w) => displaySurveyStatus(w) === 'in_progress').length,
     // 'approved' and 'closed' are both terminal — the engineer has nothing
     // further to do on either.
     completed:   assignedWorkOrders.filter(
