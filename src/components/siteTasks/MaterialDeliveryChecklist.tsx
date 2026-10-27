@@ -82,6 +82,73 @@ export function MaterialDeliveryChecklist(props: Props) {
       <span className="block text-right font-medium text-gray-900">{val(item, f) || '—'}</span>
     );
 
+  /** One item's cells. Rendered as a table row (tablet/desktop) or a card (phone). */
+  const cellsFor = (item: (typeof DELIVERY_ITEMS)[number]) => {
+    const survey = val(item.key, 'survey') || (surveyLoading ? '' : surveyQty[item.key] ?? '');
+    const itemPhotos = photos[photoKey(item.key)] ?? [];
+    const serial = val(item.key, 'serial');
+    return {
+      survey: surveyLoading && !survey ? '…' : survey || '—',
+      modified: qty(item.key, 'modified', canEditAdmin),
+      warehouse: qty(item.key, 'warehouse', canEditAdmin),
+      received: qty(item.key, 'received', canEditField),
+      // Serial No. — typed or scanned; not asked for where the sheet says Not Required.
+      serial: item.serial === 'none' ? (
+        <span className="text-xs text-gray-400">Not required</span>
+      ) : canEditField ? (
+        <div className="flex gap-1">
+          <input
+            value={serial}
+            onChange={(e) => onAnswer(answerKey(item.key, 'serial'), e.target.value)}
+            disabled={disabled}
+            placeholder={item.serial === 'optional' ? 'Optional' : 'Type or scan'}
+            className={cn(cellInput, item.serial === 'required' && missing(item.key, 'serial') && 'border-brand-red')}
+          />
+          <button
+            type="button"
+            onClick={() => setScanFor(item.key)}
+            disabled={disabled}
+            title="Scan barcode"
+            aria-label={`Scan barcode for ${item.label}`}
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-gray-200 text-brand-blue hover:bg-blue-50"
+          >
+            <ScanLine className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <span className="break-all text-gray-900">{serial || '—'}</span>
+      ),
+      // Photos — thumbnail + count here, add/remove in a small pop-up.
+      photos: (
+        <button
+          type="button"
+          onClick={() => setPhotosFor(item.key)}
+          className={cn(
+            'flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs hover:bg-blue-50',
+            canEditField && showErrors && itemPhotos.length === 0
+              ? 'border-brand-red text-brand-red'
+              : 'border-gray-200 text-gray-700',
+          )}
+        >
+          {itemPhotos[0]
+            ? <img src={itemPhotos[0]} alt="" className="h-5 w-5 rounded object-cover" />
+            : <Camera className="h-4 w-4 text-brand-blue" />}
+          {itemPhotos.length ? `${itemPhotos.length} photo${itemPhotos.length > 1 ? 's' : ''}` : canEditField ? 'Add photo' : 'None'}
+        </button>
+      ),
+      remarks: canEditField ? (
+        <input
+          value={val(item.key, 'remarks')}
+          onChange={(e) => onAnswer(answerKey(item.key, 'remarks'), e.target.value)}
+          disabled={disabled}
+          className={cellInput}
+        />
+      ) : (
+        <span className="text-gray-900">{val(item.key, 'remarks') || '—'}</span>
+      ),
+    };
+  };
+
   return (
     <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
       <DialogPrimitive.Portal>
@@ -114,7 +181,7 @@ export function MaterialDeliveryChecklist(props: Props) {
               onClick={generatePdf}
               className="flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-blue px-3 py-2 text-xs font-medium text-white hover:bg-brand-blue/90"
             >
-              <Printer className="h-4 w-4" /> Generate PDF
+              <Printer className="h-4 w-4" /> <span className="hidden sm:inline">Generate</span> PDF
             </button>
           </div>
           {printBlocked && (
@@ -125,7 +192,7 @@ export function MaterialDeliveryChecklist(props: Props) {
 
           {/* Table — scrolls both ways inside the page */}
           <div className="flex-1 overflow-auto px-3 pb-3">
-            <table className="mt-3 min-w-[960px] w-full border-collapse border border-gray-500 bg-white text-[13px]">
+            <table className="mt-3 hidden min-w-[960px] w-full border-collapse lg:table border border-gray-500 bg-white text-[13px]">
               <caption className="border border-b-0 border-gray-500 bg-white py-2 text-base font-bold text-gray-900">
                 Bill of Quantity (As per Survey)
               </caption>
@@ -151,99 +218,72 @@ export function MaterialDeliveryChecklist(props: Props) {
               </thead>
               <tbody>
                 {DELIVERY_ITEMS.map((item, i) => {
-                  const survey = val(item.key, 'survey') || (surveyLoading ? '' : surveyQty[item.key] ?? '');
-                  const itemPhotos = photos[photoKey(item.key)] ?? [];
-                  const serial = val(item.key, 'serial');
-                  const rowBorder = 'border border-gray-400';
+                  const c = cellsFor(item);
+                  const td = 'border border-gray-400 px-1.5 py-1';
                   return (
                     <tr key={item.key} className="align-middle hover:bg-blue-50/30">
-                      <td className={cn('px-1.5 py-1 text-center text-gray-500', rowBorder)}>{i + 1}</td>
-                      <td className={cn('px-1.5 py-1 font-medium text-gray-900', rowBorder)}>{item.label}</td>
-                      <td className={cn('px-1.5 py-1 text-gray-500', rowBorder)}>{item.unit}</td>
-                      <td className={cn('px-1.5 py-1 text-right font-bold text-gray-900', rowBorder)}>
-                        {surveyLoading && !survey ? '…' : survey || '—'}
-                      </td>
-                      <td className={cn('px-1.5 py-1', rowBorder)}>{qty(item.key, 'modified', canEditAdmin)}</td>
-                      <td className={cn('px-1.5 py-1', rowBorder)}>{qty(item.key, 'warehouse', canEditAdmin)}</td>
-                      <td className={cn('px-1.5 py-1', rowBorder)}>{qty(item.key, 'received', canEditField)}</td>
-
-                      {/* Serial No. — typed or scanned; not asked for where the sheet says Not Required */}
-                      <td className={cn('px-1.5 py-1', rowBorder)}>
-                        {item.serial === 'none' ? (
-                          <span className="text-xs text-gray-400">Not required</span>
-                        ) : canEditField ? (
-                          <div className="flex gap-1">
-                            <input
-                              value={serial}
-                              onChange={(e) => onAnswer(answerKey(item.key, 'serial'), e.target.value)}
-                              disabled={disabled}
-                              placeholder={item.serial === 'optional' ? 'Optional' : 'Type or scan'}
-                              className={cn(cellInput, item.serial === 'required' && missing(item.key, 'serial') && 'border-brand-red')}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => setScanFor(item.key)}
-                              disabled={disabled}
-                              title="Scan barcode"
-                              aria-label={`Scan barcode for ${item.label}`}
-                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-gray-200 text-brand-blue hover:bg-blue-50"
-                            >
-                              <ScanLine className="h-4 w-4" />
-                            </button>
-                          </div>
-                        ) : (
-                          <span className="break-all text-gray-900">{serial || '—'}</span>
-                        )}
-                      </td>
-
-                      {/* Photos — thumbnails here, add/remove in a small pop-up */}
-                      <td className={cn('px-1.5 py-1', rowBorder)}>
-                        <button
-                          type="button"
-                          onClick={() => setPhotosFor(item.key)}
-                          className={cn(
-                            'flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs hover:bg-blue-50',
-                            canEditField && showErrors && itemPhotos.length === 0
-                              ? 'border-brand-red text-brand-red'
-                              : 'border-gray-200 text-gray-700',
-                          )}
-                        >
-                          {itemPhotos[0]
-                            ? <img src={itemPhotos[0]} alt="" className="h-5 w-5 rounded object-cover" />
-                            : <Camera className="h-4 w-4 text-brand-blue" />}
-                          {itemPhotos.length ? `${itemPhotos.length} photo${itemPhotos.length > 1 ? 's' : ''}` : canEditField ? 'Add photo' : 'None'}
-                        </button>
-                      </td>
-
-                      <td className={cn('px-1.5 py-1', rowBorder)}>
-                        {canEditField ? (
-                          <input
-                            value={val(item.key, 'remarks')}
-                            onChange={(e) => onAnswer(answerKey(item.key, 'remarks'), e.target.value)}
-                            disabled={disabled}
-                            className={cellInput}
-                          />
-                        ) : (
-                          <span className="text-gray-900">{val(item.key, 'remarks') || '—'}</span>
-                        )}
-                      </td>
+                      <td className={cn(td, 'text-center text-gray-500')}>{i + 1}</td>
+                      <td className={cn(td, 'font-medium text-gray-900')}>{item.label}</td>
+                      <td className={cn(td, 'text-gray-500')}>{item.unit}</td>
+                      <td className={cn(td, 'text-right font-bold text-gray-900')}>{c.survey}</td>
+                      <td className={td}>{c.modified}</td>
+                      <td className={td}>{c.warehouse}</td>
+                      <td className={td}>{c.received}</td>
+                      <td className={td}>{c.serial}</td>
+                      <td className={td}>{c.photos}</td>
+                      <td className={td}>{c.remarks}</td>
                     </tr>
                   );
                 })}
               </tbody>
             </table>
 
+            {/* Phone & tablet (below 1024px): one compact card per item — same cells, no sideways scrolling. */}
+            <div className="mt-3 flex flex-col gap-2 lg:hidden">
+              <p className="text-center text-sm font-bold text-gray-900">Bill of Quantity (As per Survey)</p>
+              {DELIVERY_ITEMS.map((item, i) => {
+                const c = cellsFor(item);
+                const label = 'mb-0.5 block text-[11px] leading-tight text-gray-500';
+                return (
+                  <div key={item.key} className="rounded-lg border border-gray-300 bg-white p-2.5">
+                    <div className="mb-2 flex items-baseline justify-between gap-2">
+                      <p className="text-sm font-semibold text-gray-900">
+                        <span className="mr-1 text-gray-400">{i + 1}.</span>{item.label}
+                      </p>
+                      <span className="shrink-0 text-xs text-gray-500">{item.unit}</span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 sm:grid-cols-4">
+                      <div>
+                        <span className={label}>Required as per Survey</span>
+                        <span className="block text-right text-sm font-bold text-gray-900">{c.survey}</span>
+                      </div>
+                      <div><span className={label}>Modified by Admin</span>{c.modified}</div>
+                      <div><span className={label}>Warehouse Quantity</span>{c.warehouse}</div>
+                      <div>
+                        <span className={label}>Received Quantity {canEditField ? req : null}</span>
+                        {c.received}
+                      </div>
+                      {item.serial !== 'none' && (
+                        <div className="col-span-2 sm:col-span-4"><span className={label}>Serial No.</span>{c.serial}</div>
+                      )}
+                      <div><span className={label}>Received Photos</span>{c.photos}</div>
+                      <div className="sm:col-span-3"><span className={label}>Remarks</span>{c.remarks}</div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
             {/* Signed delivery confirmation — the printed PDF, signed on paper
                 by the Substation In-charge, photographed or scanned back in. */}
-            <section className="mt-3 rounded-lg border border-gray-200 bg-white p-3">
+            <section className="mt-3 w-full max-w-xl rounded-lg border border-gray-200 bg-white p-2.5">
               <h3 className="text-sm font-semibold text-gray-900">Signed delivery confirmation</h3>
-              <p className="mb-3 text-xs text-gray-500">
-                Press <b>Generate PDF</b>, print it, have the Substation In-charge sign and stamp it, then upload a photo
-                or a scanned PDF of the signed copy here. This is the confirmation of delivery.
+              <p className="mb-2 text-xs text-gray-500">
+                Print the PDF, get it signed by the Substation In-charge, then upload a photo or scan of the signed copy.
               </p>
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-2 sm:grid-cols-2">
                 <div>
-                  <p className="mb-1 text-xs font-medium text-gray-600">Photo of the signed copy</p>
+                  <p className="mb-1 text-xs font-medium text-gray-600">Photo</p>
                   {canEditField ? (
                     <PhotoZone
                       label="Signed copy photos"
@@ -266,13 +306,12 @@ export function MaterialDeliveryChecklist(props: Props) {
                   ) : <p className="text-sm text-gray-400">Not uploaded yet.</p>)}
                 </div>
                 <div>
-                  <p className="mb-1 text-xs font-medium text-gray-600">Or a scanned PDF</p>
+                  <p className="mb-1 text-xs font-medium text-gray-600">Or scanned PDF</p>
                   <SignedPdfAttach
                     pdfs={photos[SIGNED_PDFS_KEY] ?? []}
                     onChange={(urls) => onPhotos(SIGNED_PDFS_KEY, urls)}
                     siteCode={docInfo.siteCode}
                     readOnly={!canEditField || disabled}
-                    label="Signed delivery confirmation (PDF)"
                   />
                 </div>
               </div>
