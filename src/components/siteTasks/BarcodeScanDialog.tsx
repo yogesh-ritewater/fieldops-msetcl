@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 
 /**
@@ -81,7 +80,9 @@ export function BarcodeScanDialog({
   }, [open]);
 
   if (!open) return null;
-  return createPortal(
+  // Rendered in place (not portalled): it opens inside the checklist dialog,
+  // and anything outside that dialog would have its clicks blocked.
+  return (
     <div className="fixed inset-0 z-[10001] flex flex-col bg-black" role="dialog" aria-modal="true" aria-label="Scan barcode">
       <div className="flex items-center justify-between px-4 py-3 text-white">
         <p className="text-sm font-medium">Scan serial no. — {title}</p>
@@ -100,7 +101,6 @@ export function BarcodeScanDialog({
           </p>
         </div>
       )}
-    </div>,
-    document.body,
+    </div>
   );
 }

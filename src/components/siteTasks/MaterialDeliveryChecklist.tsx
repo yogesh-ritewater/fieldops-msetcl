@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from 'react';
-import { createPortal } from 'react-dom';
-import { ArrowLeft, ScanLine } from 'lucide-react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { ArrowLeft, Camera, ScanLine } from 'lucide-react';
 import { PhotoZone } from '@/components/photos/PhotoZone';
-import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import {
   DELIVERY_ITEMS, answerKey, photoKey, completedRows, type DeliveryField,
@@ -14,7 +13,7 @@ export type ChecklistMode = 'field' | 'admin' | 'view';
 interface Props {
   open: boolean;
   onClose: () => void;
-  /** field = engineer fills received/serial/photos/remarks; admin = modified + warehouse; view = read-only. */
+  /** admin (for now) edits every column; field = engineer's own cells; view = read-only. */
   mode: ChecklistMode;
   title: string;      // e.g. "100 KV VASHI S/S · E173/IOT/MATDEL-01"
   answers: Record<string, string>;
@@ -33,13 +32,16 @@ interface Props {
 }
 
 const req = <span className="text-brand-red">*</span>;
+const cellInput =
+  'h-8 w-full rounded-md border border-gray-200 bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 disabled:bg-gray-50';
 
 /**
- * Full-screen "Bill of Quantity (As per Survey)" checklist page — opened from
- * a button on the task. One card per item (reads on a phone), with the four
- * quantities side by side: Required as per Survey, Modified by Admin,
- * Warehouse Quantity, Received Quantity. Then Serial No. (typed or scanned),
- * Received Photos and Remarks.
+ * Full-screen "Bill of Quantity (As per Survey)" checklist, as a TABLE — one
+ * row per item. Opened from a button on the task.
+ *
+ * Built on Radix Dialog (like the app's other dialogs) rather than a bare
+ * portal: it opens on top of the task's side panel, and a plain portal sat
+ * outside that panel's scroll lock, so the page could not be scrolled.
  */
 export function MaterialDeliveryChecklist(props: Props) {
   const {
@@ -47,200 +49,239 @@ export function MaterialDeliveryChecklist(props: Props) {
     showErrors, disabled, taskCode, taskId, footer,
   } = props;
   const [scanFor, setScanFor] = useState<string | null>(null);
-  if (!open) return null;
+  const [photosFor, setPhotosFor] = useState<string | null>(null);
 
-  const val = (item: string, f: DeliveryField) => answers[answerKey(item, f)] ?? '';
-  const missing = (item: string, f: DeliveryField) => mode !== 'view' && showErrors && !val(item, f).trim();
-  const done = completedRows(answers, photos);
-  // Admin edits every column for now; the field engineer's own screen comes later.
+  const canEditAdmin = mode === 'admin';
   const canEditField = mode === 'field' || mode === 'admin';
+  const val = (item: string, f: DeliveryField) => answers[answerKey(item, f)] ?? '';
+  const missing = (item: string, f: DeliveryField) => canEditField && showErrors && !val(item, f).trim();
+  const done = completedRows(answers, photos);
+  const photoItem = DELIVERY_ITEMS.find((it) => it.key === photosFor);
 
-  const qtyCell = (
-    label: string, item: string, field: DeliveryField, editable: boolean, unit: string, mark?: ReactNode,
-  ) => (
-    <label className="flex flex-col gap-1 text-[11px] text-gray-500">
-      <span className="leading-tight">{label} {mark}</span>
-      {editable ? (
-        <Input
-          type="number"
-          inputMode="decimal"
-          min={0}
-          value={val(item, field)}
-          onChange={(e) => onAnswer(answerKey(item, field), e.target.value)}
-          disabled={disabled}
-          className={cn('h-9', missing(item, field) && 'border-brand-red')}
-        />
-      ) : (
-        <span className="flex h-9 items-center rounded-md bg-gray-50 px-2 text-sm font-semibold text-gray-900">
-          {val(item, field) || '—'} <span className="ml-1 text-xs font-normal text-gray-400">{val(item, field) ? unit : ''}</span>
-        </span>
-      )}
-    </label>
-  );
+  const qty = (item: string, f: DeliveryField, editable: boolean) =>
+    editable ? (
+      <input
+        type="number"
+        inputMode="decimal"
+        min={0}
+        value={val(item, f)}
+        onChange={(e) => onAnswer(answerKey(item, f), e.target.value)}
+        disabled={disabled}
+        className={cn(cellInput, 'text-right', missing(item, f) && f === 'received' && 'border-brand-red')}
+      />
+    ) : (
+      <span className="block text-right font-medium text-gray-900">{val(item, f) || '—'}</span>
+    );
 
-  return createPortal(
-    <div className="fixed inset-0 z-[9999] flex flex-col bg-brand-background" role="dialog" aria-modal="true" aria-label="Bill of Quantity checklist">
-      {/* Header */}
-      <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
-        <button type="button" onClick={onClose} aria-label="Back" className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50">
-          <ArrowLeft className="h-4 w-4" />
-        </button>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-bold text-gray-900">Bill of Quantity (As per Survey)</p>
-          <p className="truncate text-xs text-gray-500">{title}</p>
-        </div>
-        <span className="shrink-0 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-semibold text-brand-blue">
-          {done}/{DELIVERY_ITEMS.length} received
-        </span>
-      </div>
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!o) onClose(); }}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Content
+          aria-describedby={undefined}
+          className="fixed inset-0 z-[9999] flex flex-col bg-brand-background focus:outline-none"
+        >
+          {/* Header */}
+          <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
+            <button type="button" onClick={onClose} aria-label="Back" className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50">
+              <ArrowLeft className="h-4 w-4" />
+            </button>
+            <div className="min-w-0 flex-1">
+              <DialogPrimitive.Title className="text-sm font-bold text-gray-900">
+                Bill of Quantity (As per Survey)
+              </DialogPrimitive.Title>
+              <p className="truncate text-xs text-gray-500">{title}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-semibold text-brand-blue">
+              {done}/{DELIVERY_ITEMS.length} received
+            </span>
+          </div>
 
-      {/* Items */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="mx-auto flex max-w-3xl flex-col gap-3 p-4">
-          {mode === 'admin' && (
-            <p className="rounded-lg bg-blue-50 px-3 py-2 text-xs text-brand-blue">
-              Enter the quantities, serial numbers (type or scan) and photos for each item, then press <b>Save</b>.
-            </p>
-          )}
-          {DELIVERY_ITEMS.map((item, i) => {
-            const survey = val(item.key, 'survey') || (surveyLoading ? '' : surveyQty[item.key] ?? '');
-            const itemPhotos = photos[photoKey(item.key)] ?? [];
-            const photoMissing = canEditField && showErrors && itemPhotos.length === 0;
-            const serial = val(item.key, 'serial');
-            return (
-              <div key={item.key} className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-                <p className="mb-2 text-sm font-semibold text-gray-900">
-                  <span className="mr-1 text-gray-400">{i + 1}.</span>{item.label}
-                  <span className="ml-1 text-xs font-normal text-gray-400">({item.unit})</span>
-                </p>
+          {/* Table — scrolls both ways inside the page */}
+          <div className="flex-1 overflow-auto p-4">
+            <table className="min-w-[1180px] w-full border-separate border-spacing-0 overflow-hidden rounded-xl border border-gray-200 bg-white text-sm">
+              <thead className="sticky top-0 z-10 bg-gray-50 text-xs font-semibold text-gray-600">
+                <tr>
+                  {[
+                    ['S.No', 'w-12 text-center'],
+                    ['Item', 'min-w-[220px] text-left'],
+                    ['Unit', 'w-14 text-left'],
+                    ['Required as per Survey', 'w-28 text-right'],
+                    ['Modified by Admin', 'w-28 text-right'],
+                    ['Warehouse Quantity', 'w-28 text-right'],
+                    ['Received Quantity', 'w-28 text-right'],
+                    ['Serial No.', 'min-w-[220px] text-left'],
+                    ['Received Photos', 'w-36 text-left'],
+                    ['Remarks', 'min-w-[160px] text-left'],
+                  ].map(([h, cls]) => (
+                    <th key={h} className={cn('border-b border-gray-200 px-2 py-2.5 leading-tight', cls)}>
+                      {h}{h === 'Received Quantity' && canEditField ? <> {req}</> : null}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {DELIVERY_ITEMS.map((item, i) => {
+                  const survey = val(item.key, 'survey') || (surveyLoading ? '' : surveyQty[item.key] ?? '');
+                  const itemPhotos = photos[photoKey(item.key)] ?? [];
+                  const serial = val(item.key, 'serial');
+                  const rowBorder = i < DELIVERY_ITEMS.length - 1 ? 'border-b border-gray-100' : '';
+                  return (
+                    <tr key={item.key} className="align-middle hover:bg-blue-50/30">
+                      <td className={cn('px-2 py-2 text-center text-gray-500', rowBorder)}>{i + 1}</td>
+                      <td className={cn('px-2 py-2 font-medium text-gray-900', rowBorder)}>{item.label}</td>
+                      <td className={cn('px-2 py-2 text-gray-500', rowBorder)}>{item.unit}</td>
+                      <td className={cn('px-2 py-2 text-right font-semibold text-gray-900', rowBorder)}>
+                        {surveyLoading && !survey ? '…' : survey || '—'}
+                      </td>
+                      <td className={cn('px-2 py-2', rowBorder)}>{qty(item.key, 'modified', canEditAdmin)}</td>
+                      <td className={cn('px-2 py-2', rowBorder)}>{qty(item.key, 'warehouse', canEditAdmin)}</td>
+                      <td className={cn('px-2 py-2', rowBorder)}>{qty(item.key, 'received', canEditField)}</td>
 
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div className="flex flex-col gap-1 text-[11px] text-gray-500">
-                    <span className="leading-tight">Required as per Survey</span>
-                    <span className="flex h-9 items-center rounded-md bg-gray-50 px-2 text-sm font-semibold text-gray-900">
-                      {surveyLoading && !survey ? '…' : survey || '—'}
-                      <span className="ml-1 text-xs font-normal text-gray-400">{survey ? item.unit : ''}</span>
-                    </span>
-                  </div>
-                  {qtyCell('Modified by Admin', item.key, 'modified', mode === 'admin', item.unit)}
-                  {qtyCell('Warehouse Quantity', item.key, 'warehouse', mode === 'admin', item.unit)}
-                  {qtyCell('Received Quantity', item.key, 'received', canEditField, item.unit, canEditField ? req : undefined)}
-                </div>
+                      {/* Serial No. — typed or scanned; not asked for where the sheet says Not Required */}
+                      <td className={cn('px-2 py-2', rowBorder)}>
+                        {item.serial === 'none' ? (
+                          <span className="text-xs text-gray-400">Not required</span>
+                        ) : canEditField ? (
+                          <div className="flex gap-1">
+                            <input
+                              value={serial}
+                              onChange={(e) => onAnswer(answerKey(item.key, 'serial'), e.target.value)}
+                              disabled={disabled}
+                              placeholder={item.serial === 'optional' ? 'Optional' : 'Type or scan'}
+                              className={cn(cellInput, item.serial === 'required' && missing(item.key, 'serial') && 'border-brand-red')}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => setScanFor(item.key)}
+                              disabled={disabled}
+                              title="Scan barcode"
+                              aria-label={`Scan barcode for ${item.label}`}
+                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-gray-200 text-brand-blue hover:bg-blue-50"
+                            >
+                              <ScanLine className="h-4 w-4" />
+                            </button>
+                          </div>
+                        ) : (
+                          <span className="break-all text-gray-900">{serial || '—'}</span>
+                        )}
+                      </td>
 
-                {item.serial !== 'none' && (
-                  <div className="mt-2 flex flex-col gap-1 text-[11px] text-gray-500">
-                    <span>
-                      Serial No.{' '}
-                      {item.serial === 'required' ? (canEditField ? req : null) : <span className="text-gray-400">(optional)</span>}
-                    </span>
-                    {canEditField ? (
-                      <div className="flex gap-2">
-                        <Input
-                          value={serial}
-                          onChange={(e) => onAnswer(answerKey(item.key, 'serial'), e.target.value)}
-                          disabled={disabled}
-                          placeholder="Type, or scan the barcode"
-                          className={cn('h-9 flex-1', item.serial === 'required' && missing(item.key, 'serial') && 'border-brand-red')}
-                        />
+                      {/* Photos — thumbnails here, add/remove in a small pop-up */}
+                      <td className={cn('px-2 py-2', rowBorder)}>
                         <button
                           type="button"
-                          onClick={() => setScanFor(item.key)}
-                          disabled={disabled}
-                          className="flex h-9 shrink-0 items-center gap-1 rounded-md border border-gray-200 px-3 text-xs font-medium text-brand-blue hover:bg-blue-50"
+                          onClick={() => setPhotosFor(item.key)}
+                          className={cn(
+                            'flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs hover:bg-blue-50',
+                            canEditField && showErrors && itemPhotos.length === 0
+                              ? 'border-brand-red text-brand-red'
+                              : 'border-gray-200 text-gray-700',
+                          )}
                         >
-                          <ScanLine className="h-4 w-4" /> Scan
+                          {itemPhotos[0]
+                            ? <img src={itemPhotos[0]} alt="" className="h-6 w-6 rounded object-cover" />
+                            : <Camera className="h-4 w-4 text-brand-blue" />}
+                          {itemPhotos.length ? `${itemPhotos.length} photo${itemPhotos.length > 1 ? 's' : ''}` : canEditField ? 'Add photo' : 'None'}
                         </button>
-                      </div>
-                    ) : (
-                      <span className="rounded-md bg-gray-50 px-2 py-2 text-sm text-gray-900 break-all">{serial || '—'}</span>
-                    )}
+                      </td>
+
+                      <td className={cn('px-2 py-2', rowBorder)}>
+                        {canEditField ? (
+                          <input
+                            value={val(item.key, 'remarks')}
+                            onChange={(e) => onAnswer(answerKey(item.key, 'remarks'), e.target.value)}
+                            disabled={disabled}
+                            className={cellInput}
+                          />
+                        ) : (
+                          <span className="text-gray-900">{val(item.key, 'remarks') || '—'}</span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Footer */}
+          <div className="border-t border-gray-200 bg-white px-4 py-3">
+            <div className="flex justify-end gap-2">
+              {footer ?? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue/90"
+                >
+                  Done
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Per-item photo pop-up */}
+          <DialogPrimitive.Root open={!!photoItem} onOpenChange={(o) => { if (!o) setPhotosFor(null); }}>
+            <DialogPrimitive.Portal>
+              <DialogPrimitive.Overlay className="fixed inset-0 z-[10000] bg-black/40" />
+              <DialogPrimitive.Content
+                aria-describedby={undefined}
+                className="fixed left-1/2 top-1/2 z-[10000] w-[92vw] max-w-md -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-4 shadow-xl focus:outline-none"
+              >
+                <DialogPrimitive.Title className="mb-3 text-sm font-semibold text-gray-900">
+                  Received Photos — {photoItem?.label}
+                </DialogPrimitive.Title>
+                {photoItem && (canEditField ? (
+                  <PhotoZone
+                    label="Received Photos"
+                    photos={photos[photoKey(photoItem.key)] ?? []}
+                    onPhotosChange={(urls) => onPhotos(photoKey(photoItem.key), urls)}
+                    disabled={disabled}
+                    taskNum={taskCode}
+                    taskId={taskId}
+                    // Upload file-name prefix only — kept free of ':' for Cloudinary.
+                    subtaskId={`dl-${photoItem.key}`}
+                    photoType="subtask"
+                  />
+                ) : (
+                  <div className="flex flex-wrap gap-2">
+                    {(photos[photoKey(photoItem.key)] ?? []).map((url) => (
+                      <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                        <img src={url} alt="" className="h-24 w-24 rounded-md border border-gray-200 object-cover" />
+                      </a>
+                    ))}
+                    {!(photos[photoKey(photoItem.key)]?.length) && <p className="text-sm text-gray-400">No photos yet.</p>}
                   </div>
-                )}
-
-                <div className="mt-2">
-                  {canEditField ? (
-                    <div className={cn('rounded-md', photoMissing && 'ring-1 ring-brand-red')}>
-                      <PhotoZone
-                        label="Received Photos"
-                        photos={itemPhotos}
-                        onPhotosChange={(urls) => onPhotos(photoKey(item.key), urls)}
-                        required
-                        disabled={disabled}
-                        taskNum={taskCode}
-                        taskId={taskId}
-                        // Upload file-name prefix only — kept free of ':' for Cloudinary.
-                        subtaskId={`dl-${item.key}`}
-                        photoType="subtask"
-                      />
-                    </div>
-                  ) : (
-                    <div className="flex flex-col gap-1 text-[11px] text-gray-500">
-                      <span>Received Photos</span>
-                      {itemPhotos.length === 0 ? (
-                        <span className="text-sm text-gray-400">No photos yet.</span>
-                      ) : (
-                        <div className="flex flex-wrap gap-2">
-                          {itemPhotos.map((url) => (
-                            <a key={url} href={url} target="_blank" rel="noopener noreferrer">
-                              <img src={url} alt="" className="h-16 w-16 rounded-md border border-gray-200 object-cover" />
-                            </a>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                ))}
+                <div className="mt-4 flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setPhotosFor(null)}
+                    className="rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue/90"
+                  >
+                    Done
+                  </button>
                 </div>
+              </DialogPrimitive.Content>
+            </DialogPrimitive.Portal>
+          </DialogPrimitive.Root>
 
-                <label className="mt-2 flex flex-col gap-1 text-[11px] text-gray-500">
-                  <span>Remarks <span className="text-gray-400">(optional)</span></span>
-                  {canEditField ? (
-                    <Input
-                      value={val(item.key, 'remarks')}
-                      onChange={(e) => onAnswer(answerKey(item.key, 'remarks'), e.target.value)}
-                      disabled={disabled}
-                      className="h-9"
-                    />
-                  ) : (
-                    <span className="text-sm text-gray-900">{val(item.key, 'remarks') || '—'}</span>
-                  )}
-                </label>
-              </div>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="border-t border-gray-200 bg-white px-4 py-3">
-        <div className="mx-auto flex max-w-3xl justify-end gap-2">
-          {footer ?? (
-            <button
-              type="button"
-              onClick={onClose}
-              className="rounded-lg bg-brand-blue px-4 py-2 text-sm font-medium text-white hover:bg-brand-blue/90"
-            >
-              Done
-            </button>
-          )}
-        </div>
-      </div>
-
-      <BarcodeScanDialog
-        open={scanFor !== null}
-        title={DELIVERY_ITEMS.find((it) => it.key === scanFor)?.label ?? ''}
-        onClose={() => setScanFor(null)}
-        onResult={(code) => {
-          if (scanFor) {
-            // Several units (e.g. 12 FRTUs) → each scan is added to the list.
-            const k = answerKey(scanFor, 'serial');
-            const prev = (answers[k] ?? '').trim();
-            const list = prev ? prev.split(/\s*,\s*/) : [];
-            if (!list.includes(code)) onAnswer(k, [...list, code].join(', '));
-          }
-          setScanFor(null);
-        }}
-      />
-    </div>,
-    document.body,
+          <BarcodeScanDialog
+            open={scanFor !== null}
+            title={DELIVERY_ITEMS.find((it) => it.key === scanFor)?.label ?? ''}
+            onClose={() => setScanFor(null)}
+            onResult={(code) => {
+              if (scanFor) {
+                // Several units (e.g. 12 FRTUs) → each scan is added to the list.
+                const k = answerKey(scanFor, 'serial');
+                const prev = (answers[k] ?? '').trim();
+                const list = prev ? prev.split(/\s*,\s*/) : [];
+                if (!list.includes(code)) onAnswer(k, [...list, code].join(', '));
+              }
+              setScanFor(null);
+            }}
+          />
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }
