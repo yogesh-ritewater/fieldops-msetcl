@@ -1,0 +1,141 @@
+/**
+ * Material Delivery checklist — "Bill of Quantity (As per Survey)".
+ *
+ * Shown inside the Material Delivery site task only. Each row is one item the
+ * engineer receives on site: dispatched quantity (from the substation's survey
+ * BOQ), received quantity, serial number, photos and remarks.
+ *
+ * STORAGE: every cell lives in the task's EXISTING maps, under its own key —
+ * answers in subtaskAnswers (`dl:<item>:received`, …) and photos in
+ * subtaskPhotos (`dl:<item>`). So saving, the offline queue, photo uploads and
+ * the Firestore rules all work unchanged; nothing about other tasks changes.
+ */
+import type { SiteTask, SurveyReport, TaskTemplate } from '@/types';
+
+export type SerialRule = 'required' | 'optional' | 'none';
+
+export interface DeliveryItem {
+  key:   string;
+  label: string;
+  unit:  'No.' | 'Mtr.';
+  /** Survey BOQ itemKey the dispatched quantity is read from. */
+  boqKey?: string;
+  /** Fixed dispatched quantity, for items the survey BOQ does not carry. */
+  fixedQty?: string;
+  serial: SerialRule;
+}
+
+/** The 18 rows, in the sheet's order. */
+export const DELIVERY_ITEMS: readonly DeliveryItem[] = [
+  { key: 'rtu',            label: 'Station RTU',                                unit: 'No.',  boqKey: 'rtu',                  serial: 'required' },
+  { key: 'router',         label: 'Router',                                     unit: 'No.',  boqKey: 'router',               serial: 'required' },
+  { key: 'gpsClock',       label: 'GPS clock + antenna',                        unit: 'No.',  boqKey: 'gpsClock',             serial: 'required' },
+  { key: 'switch10',       label: 'Managed Ethernet Switch (10-port)',          unit: 'No.',  boqKey: 'ethSwitch10Port',      serial: 'required' },
+  { key: 'switch16',       label: 'Managed Ethernet Switch (16-port)',          unit: 'No.',  boqKey: 'ethSwitch16Port',      serial: 'required' },
+  { key: 'networkPanel',   label: 'Network Panel',                              unit: 'No.',  boqKey: 'networkingPanel',      serial: 'optional' },
+  // The survey BOQ dropped the licence line, so it is a fixed 1 here.
+  { key: 'licence',        label: 'RTU/FRTU configuration-tool licence',        unit: 'No.',  fixedQty: '1',                  serial: 'none' },
+  { key: 'frtu',           label: 'FRTU',                                       unit: 'No.',  boqKey: 'frtuRemoteIo',         serial: 'required' },
+  { key: 'mfm',            label: 'Multi-Function Meter (MFM)',                 unit: 'No.',  boqKey: 'mfm',                  serial: 'required' },
+  { key: 'cmr',            label: 'Contact Multiplying Relay (CMR, DIN-rail)',  unit: 'No.',  boqKey: 'cmrDinRail',           serial: 'none' },
+  { key: 'tpt',            label: 'Tap Position Transducer (TPI/TPT)',          unit: 'No.',  boqKey: 'tapPositionTransducer', serial: 'required' },
+  { key: 'cat6',           label: 'CAT6 cable',                                 unit: 'Mtr.', boqKey: 'cat6Cable',            serial: 'none' },
+  { key: 'powerCable',     label: 'Power cable',                                unit: 'Mtr.', boqKey: 'powerSupplyCable',     serial: 'none' },
+  { key: 'cableTie',       label: 'Cable Tie 300MM',                            unit: 'No.',  fixedQty: '15',                 serial: 'none' },
+  { key: 'cableRed',       label: 'Cable Red',                                  unit: 'Mtr.', fixedQty: '200',                serial: 'none' },
+  { key: 'cableYellow',    label: 'Cable Yellow',                               unit: 'Mtr.', fixedQty: '200',                serial: 'none' },
+  { key: 'cableBlue',      label: 'Cable Blue',                                 unit: 'Mtr.', fixedQty: '200',                serial: 'none' },
+  { key: 'cableBlack',     label: 'Cable Black',                                unit: 'Mtr.', fixedQty: '200',                serial: 'none' },
+];
+
+// ─── Storage keys ────────────────────────────────────────────────────────────
+
+const PREFIX = 'dl:';
+/**
+ * Cells per item, and who fills them:
+ *   survey    — Required as per Survey (snapshot of the survey BOQ, saved with the task)
+ *   modified  — Modified by Admin      (admin)
+ *   warehouse — Warehouse Quantity     (admin)
+ *   received / serial / remarks        (field engineer; photos under photoKey)
+ */
+export type DeliveryField = 'survey' | 'modified' | 'warehouse' | 'received' | 'serial' | 'remarks';
+/** Cells only an admin writes — the field engineer's save carries them through untouched. */
+export const ADMIN_FIELDS: readonly DeliveryField[] = ['modified', 'warehouse'];
+export const isAdminKey = (k: string) => ADMIN_FIELDS.some((f) => k.endsWith(':' + f));
+export const answerKey = (item: string, field: DeliveryField) => `${PREFIX}${item}:${field}`;
+export const photoKey  = (item: string) => `${PREFIX}${item}`;
+export const isDeliveryKey = (k: string) => k.startsWith(PREFIX);
+
+/** Only the Material Delivery task gets the checklist (matched by name or key). */
+export function isMaterialDeliveryTask(task: Pick<SiteTask, 'taskKey' | 'taskLabel'>): boolean {
+  const norm = (s: string | undefined) => (s ?? '').toLowerCase().replace(/[^a-z]/g, '');
+  return norm(task.taskLabel) === 'materialdelivery' || norm(task.taskKey) === 'matdel';
+}
+
+/**
+ * Whether a task type shows the checklist: the admin's setting on the task
+ * type when set; otherwise on for Material Delivery only (the default, so it
+ * works before anyone touches the setting).
+ */
+export function deliveryChecklistEnabled(
+  template: Pick<TaskTemplate, 'taskKey' | 'label' | 'deliveryChecklist'> | null | undefined,
+  task?: Pick<SiteTask, 'taskKey' | 'taskLabel'>,
+): boolean {
+  if (typeof template?.deliveryChecklist === 'boolean') return template.deliveryChecklist;
+  if (template) return isMaterialDeliveryTask({ taskKey: template.taskKey, taskLabel: template.label });
+  return task ? isMaterialDeliveryTask(task) : false;
+}
+
+// ─── Required as per Survey ─────────────────────────────────────────────────────
+
+/**
+ * Required-as-per-survey quantity per item: the survey BOQ's "required to supply" (an item
+ * marked not applicable is 0), or the fixed amount. Null when the survey has
+ * no figure for it.
+ */
+export function surveyQuantities(survey: SurveyReport | null): Record<string, string | null> {
+  const out: Record<string, string | null> = {};
+  for (const item of DELIVERY_ITEMS) {
+    if (item.fixedQty) { out[item.key] = item.fixedQty; continue; }
+    const line = survey?.boqSupply?.find((l) => l.itemKey === item.boqKey);
+    out[item.key] = !line ? null
+      : line.notApplicable ? '0'
+      : line.requiredToSupply != null ? String(line.requiredToSupply)
+      : null;
+  }
+  return out;
+}
+
+// ─── Validation ──────────────────────────────────────────────────────────────
+
+/** Rows the field engineer has fully completed (received + required serial + photo). */
+export function completedRows(
+  answers: Record<string, string | undefined>,
+  photos: Record<string, string[] | undefined>,
+): number {
+  return DELIVERY_ITEMS.filter((item) =>
+    !!answers[answerKey(item.key, 'received')]?.trim()
+    && (item.serial !== 'required' || !!answers[answerKey(item.key, 'serial')]?.trim())
+    && !!photos[photoKey(item.key)]?.length).length;
+}
+
+/** What still blocks "Submit for Approval" — one message per missing cell. */
+export function missingDeliveryCells(
+  answers: Record<string, string | undefined>,
+  photos: Record<string, string[] | undefined>,
+): string[] {
+  const missing: string[] = [];
+  DELIVERY_ITEMS.forEach((item, i) => {
+    const row = `${i + 1}. ${item.label}`;
+    if (!answers[answerKey(item.key, 'received')]?.trim()) missing.push(`${row}: received quantity`);
+    if (item.serial === 'required' && !answers[answerKey(item.key, 'serial')]?.trim()) missing.push(`${row}: serial no.`);
+    if (!(photos[photoKey(item.key)]?.length)) missing.push(`${row}: photo`);
+  });
+  return missing;
+}
+
+/** True when a task holds any checklist data — decides whether read-only views show the table. */
+export function hasDeliveryData(task: Pick<SiteTask, 'subtaskAnswers' | 'subtaskPhotos'>): boolean {
+  return Object.keys(task.subtaskAnswers ?? {}).some(isDeliveryKey)
+    || Object.keys(task.subtaskPhotos ?? {}).some(isDeliveryKey);
+}

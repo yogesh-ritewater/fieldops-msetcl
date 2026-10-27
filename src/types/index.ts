@@ -258,6 +258,12 @@ export interface TaskTemplate {
   colour:    string;               // hex colour
   sortOrder: number;
   subtasks:  SubtaskDefinition[];  // same subtask shape as taskMaster
+  /**
+   * Show the "Bill of Quantity (As per Survey)" checklist in this task type
+   * (see src/lib/materialDeliveryChecklist.ts). Unset = on for Material
+   * Delivery only; an admin sets it per task type in the project editor.
+   */
+  deliveryChecklist?: boolean;
 }
 
 // ─── Projects ──────────────────────────────────────────────────────────────────

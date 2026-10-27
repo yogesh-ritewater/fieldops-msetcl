@@ -36,6 +36,14 @@ import { formatDate, formatDateTime } from '@/lib/taskUtils';
 import type { SiteTask, TaskStatus } from '@/types';
 import { MapPin, X, ChevronDown, ChevronUp, Archive, CheckCircle, RefreshCw } from 'lucide-react';
 import { refreshSiteTaskSubtasks } from '@/hooks/useSiteTaskActions';
+import { ClipboardList } from 'lucide-react';
+import { useProjectStore } from '@/store/projectStore';
+import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
+import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
+import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
+import {
+  DELIVERY_ITEMS, completedRows, deliveryChecklistEnabled, isDeliveryKey,
+} from '@/lib/materialDeliveryChecklist';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
@@ -106,6 +114,48 @@ export function SiteTaskDetailDrawer({
   const { approvers, loading: apprLoading } = useApprovers();
   const { currentUser } = useAuthStore();
   const { showToast }   = useToast();
+
+  // ── Bill of Quantity checklist (task types with it switched on) ─────────
+  const { projects } = useProjectStore();
+  const taskType = task
+    ? projects.find((p) => p.id === task.projectId)?.taskTemplates?.find((t) => t.taskKey === task.taskKey)
+    : undefined;
+  const hasBoqChecklist = !!task && deliveryChecklistEnabled(taskType, task);
+  const [boqOpen,    setBoqOpen]    = useState(false);
+  const [boqAnswers, setBoqAnswers] = useState<Record<string, string>>({});
+  const [boqPhotos,  setBoqPhotos]  = useState<Record<string, string[]>>({});
+  const [boqSaving,  setBoqSaving]  = useState(false);
+  const boqSurvey = useSiteSurveyBoq(
+    task?.siteId ?? '',
+    currentUser ? { uid: currentUser.uid, role: currentUser.role } : null,
+    hasBoqChecklist && boqOpen,
+  );
+
+  function openBoq() {
+    if (!task) return;
+    const a: Record<string, string> = {};
+    for (const [k, v] of Object.entries(task.subtaskAnswers ?? {})) if (isDeliveryKey(k)) a[k] = v.value;
+    const ph: Record<string, string[]> = {};
+    for (const [k, v] of Object.entries(task.subtaskPhotos ?? {})) if (isDeliveryKey(k)) ph[k] = v;
+    setBoqAnswers(a);
+    setBoqPhotos(ph);
+    setBoqOpen(true);
+  }
+
+  async function saveBoq() {
+    if (!task) return;
+    setBoqSaving(true);
+    try {
+      const n = await saveDeliveryChecklist(task, boqAnswers, boqPhotos, boqSurvey.quantities);
+      showToast(n ? 'Bill of Quantity saved' : 'No changes to save', 'success');
+      setBoqOpen(false);
+    } catch (err) {
+      console.error('[SiteTaskDetailDrawer] BOQ save failed:', err);
+      showToast(err instanceof Error ? err.message : 'Could not save the Bill of Quantity', 'error');
+    } finally {
+      setBoqSaving(false);
+    }
+  }
 
   // ── Assignment state ──────────────────────────────────────────────────────
   const [selectedEngineerId, setSelectedEngineerId] = useState('');
@@ -533,6 +583,58 @@ export function SiteTaskDetailDrawer({
                 </Button>
               </div>
             </section>
+            )}
+
+            {/* ── Bill of Quantity checklist ───────────────────────────── */}
+            {hasBoqChecklist && (
+              <section>
+                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+                  Bill of Quantity
+                </h4>
+                <button
+                  type="button"
+                  onClick={openBoq}
+                  className="flex w-full items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-3 text-left hover:border-brand-blue hover:bg-blue-50/40"
+                >
+                  <ClipboardList className="h-5 w-5 shrink-0 text-brand-blue" />
+                  <span className="flex-1">
+                    <span className="block text-sm font-medium text-gray-900">Bill of Quantity checklist</span>
+                    <span className="block text-xs text-gray-500">
+                      {completedRows(
+                        Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value])),
+                        task.subtaskPhotos ?? {},
+                      )}/{DELIVERY_ITEMS.length} items received · survey, admin, warehouse & received quantities
+                    </span>
+                  </span>
+                  <span className="text-xs font-medium text-brand-blue">Open</span>
+                </button>
+                <MaterialDeliveryChecklist
+                  open={boqOpen}
+                  onClose={() => { if (!boqSaving) setBoqOpen(false); }}
+                  mode={isReadOnly ? 'view' : 'admin'}
+                  title={`${task.siteName ?? task.siteCode} · ${task.taskCode}`}
+                  answers={boqAnswers}
+                  onAnswer={(k, v) => setBoqAnswers((prev) => ({ ...prev, [k]: v }))}
+                  photos={boqPhotos}
+                  onPhotos={(k, urls) => setBoqPhotos((prev) => ({ ...prev, [k]: urls }))}
+                  surveyQty={boqSurvey.quantities}
+                  surveyLoading={boqSurvey.loading}
+                  showErrors={false}
+                  disabled={boqSaving}
+                  taskCode={task.taskCode}
+                  taskId={task.id}
+                  footer={isReadOnly ? undefined : (
+                    <>
+                      <Button type="button" variant="outline" size="sm" onClick={() => setBoqOpen(false)} disabled={boqSaving}>
+                        Cancel
+                      </Button>
+                      <Button type="button" size="sm" onClick={saveBoq} disabled={boqSaving}>
+                        {boqSaving ? 'Saving…' : 'Save'}
+                      </Button>
+                    </>
+                  )}
+                />
+              </section>
             )}
 
             {/* ── Checklist ────────────────────────────────────────────── */}

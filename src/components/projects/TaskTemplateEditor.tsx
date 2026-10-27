@@ -21,6 +21,7 @@ import {
   PRESET_COLOURS,
 } from '@/components/taskmaster/SubtaskChecklist';
 import { cn } from '@/lib/utils';
+import { deliveryChecklistEnabled } from '@/lib/materialDeliveryChecklist';
 import type { TaskTemplate, SubtaskDefinition } from '@/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -317,6 +318,24 @@ function TemplateRow({
                   minItems={1}
                 />
               </div>
+
+              {/* Bill of Quantity checklist — on/off per task type */}
+              <label className="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={deliveryChecklistEnabled(template)}
+                  onChange={(e) => onUpdate(index, { deliveryChecklist: e.target.checked })}
+                  disabled={disabled}
+                />
+                <span className="text-xs text-gray-600">
+                  <span className="font-medium text-gray-800">Bill of Quantity checklist</span>
+                  <span className="block text-gray-400">
+                    The field engineer fills received quantity, serial no., photo and remarks for each
+                    BOQ item (dispatched quantity comes from the survey).
+                  </span>
+                </span>
+              </label>
 
               {/* Subtask conditions — only available when there are 2+ subtasks */}
               {template.subtasks.length > 1 && (

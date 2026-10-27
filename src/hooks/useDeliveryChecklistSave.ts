@@ -1,0 +1,56 @@
+import { doc, updateDoc, FieldPath, deleteField, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/firebase/config';
+import { DELIVERY_ITEMS, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
+import type { SiteTask } from '@/types';
+
+/**
+ * Saves the BOQ checklist from the admin's task panel.
+ *
+ * Writes ONLY the checklist cells that changed, each by its own field path
+ * (subtaskAnswers.<key>, subtaskPhotos.<key>) — never the whole maps — so the
+ * task's existing checklist answers, photos, status and assignment are left
+ * exactly as they are. Admin-only, like every other write from that panel
+ * (the rules' admin branch on siteTasks has no field fence).
+ *
+ * Also snapshots "Required as per Survey" onto the task the first time, so the
+ * figure is kept even if the survey changes later.
+ */
+export async function saveDeliveryChecklist(
+  task: Pick<SiteTask, 'id' | 'subtaskAnswers' | 'subtaskPhotos'>,
+  answers: Record<string, string>,
+  photos: Record<string, string[]>,
+  surveyQty: Record<string, string | null>,
+): Promise<number> {
+  const writes: unknown[] = [];
+  const storedAnswers = task.subtaskAnswers ?? {};
+  const storedPhotos = task.subtaskPhotos ?? {};
+
+  const next = { ...answers };
+  for (const item of DELIVERY_ITEMS) {
+    const k = answerKey(item.key, 'survey');
+    const q = surveyQty[item.key];
+    if (!next[k] && q != null) next[k] = q;
+  }
+
+  for (const [k, raw] of Object.entries(next)) {
+    if (!isDeliveryKey(k)) continue;
+    const v = (raw ?? '').trim();
+    const before = storedAnswers[k]?.value ?? '';
+    if (v === before) continue;
+    writes.push(new FieldPath('subtaskAnswers', k), v ? { value: v, type: 'text' } : deleteField());
+  }
+  for (const [k, urls] of Object.entries(photos)) {
+    if (!isDeliveryKey(k)) continue;
+    if (JSON.stringify(urls ?? []) === JSON.stringify(storedPhotos[k] ?? [])) continue;
+    writes.push(new FieldPath('subtaskPhotos', k), urls?.length ? urls : deleteField());
+  }
+  if (writes.length === 0) return 0;
+
+  const [first, firstValue, ...rest] = writes;
+  await updateDoc(
+    doc(db, 'siteTasks', task.id),
+    first as FieldPath, firstValue,
+    ...rest, 'updatedAt', serverTimestamp(),
+  );
+  return writes.length / 2;
+}
