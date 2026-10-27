@@ -74,9 +74,10 @@ export function buildDeliveryPrintHtml(
   td.serial { word-break: break-all; font-size: 8.5px; }
   .na { color: #666; font-style: italic; }
   .decl { margin: 10px 0 0; font-size: 9.5px; }
-  .signs { display: flex; gap: 10px; margin-top: 10px; page-break-inside: avoid; break-inside: avoid; }
-  .sign { flex: 1; border: 1px solid #000; padding: 8px 10px; }
-  .sign h3 { margin: 0 0 6px; font-size: 10.5px; text-align: center; }
+  /* One sign-off, no box — bottom right, where a signature goes. */
+  .signs { display: flex; justify-content: flex-end; margin-top: 18px; page-break-inside: avoid; break-inside: avoid; }
+  .sign { width: 50%; }
+  .sign h3 { margin: 0 0 6px; font-size: 10.5px; }
   .line { display: flex; align-items: flex-end; gap: 6px; margin: 9px 0 0; }
   .line span { white-space: nowrap; }
   .line i { flex: 1; border-bottom: 1px solid #000; height: 14px; }
@@ -107,15 +108,7 @@ export function buildDeliveryPrintHtml(
   <p class="decl">Certified that the material listed above, in the quantities shown under “Received Quantity”, has been received at the substation in good condition.</p>
   <div class="signs">
     <div class="sign">
-      <h3>1. Delivered by — Rite Water Solutions representative</h3>
-      <div class="line"><span>Name:</span><i></i></div>
-      <div class="line"><span>Designation:</span><i></i></div>
-      <div class="line"><span>Mobile:</span><i></i></div>
-      <div class="line"><span>Date:</span><i></i></div>
-      <div style="margin-top:10px">Signature:</div><div class="sigbox"></div>
-    </div>
-    <div class="sign">
-      <h3>2. Received by — Substation In-charge (MSETCL)</h3>
+      <h3>Received by — Substation In-charge (MSETCL)</h3>
       <div class="line"><span>Name:</span><i></i></div>
       <div class="line"><span>Designation:</span><i></i></div>
       <div class="line"><span>Date:</span><i></i></div>
