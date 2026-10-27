@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { upgradeApprovalChain } from '@/lib/approvalStages';
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, CornerUpRight, Pencil } from 'lucide-react';
 import {
@@ -299,7 +300,7 @@ function ReassignDialog({
 }) {
   const { engineers, loading: engLoading }  = useFieldEngineers();
   const { approvers, loading: apprLoading } = useApprovers();
-  const { reassignWorkOrder, reassignApprovalStageOwner } = useWorkOrderActions();
+  const { reassignWorkOrder, reassignApprovalStageOwner, upgradeApprovalChainFor } = useWorkOrderActions();
   const { showToast } = useToast();
 
   const [engineerId, setEngineerId] = useState('');
@@ -307,22 +308,40 @@ function ReassignDialog({
   const [stageOwnerIds, setStageOwnerIds] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
 
-  // Stage entries come from the work order itself, not SURVEY_APPROVAL_STAGES,
-  // so a document created under a different stage array still edits correctly.
-  const stages = workOrder?.approvalStages ?? [];
+  // Stage entries come from the work order itself. An OLD survey, created
+  // before a level was added, is shown with the missing level(s) already in
+  // place — unassigned — and is upgraded to the current chain on Save
+  // (upgradeApprovalChainFor). Nothing is written just by opening the dialog.
+  const upgrade = useMemo(
+    () => (workOrder
+      ? upgradeApprovalChain(workOrder.approvalStages ?? [], workOrder.currentStageIndex, (def) => ({
+          stageKey: def.key, stageLabel: def.label, status: 'pending' as const,
+          ownerUid: null, ownerName: null, reviewNotes: null, attachmentUrl: null, actedAt: null,
+        }))
+      : null),
+    [workOrder],
+  );
+  const stages = upgrade?.stages ?? workOrder?.approvalStages ?? [];
+  const liveIndex = upgrade?.currentStageIndex ?? workOrder?.currentStageIndex;
+  const addedKeys = new Set(upgrade?.added ?? []);
 
   useEffect(() => {
     if (!open || !workOrder) return;
     setEngineerId(workOrder.assignedTo ?? '');
     setStageOwnerIds(
-      Object.fromEntries(workOrder.approvalStages.map((s) => [s.stageKey, s.ownerUid ?? ''])),
+      Object.fromEntries((workOrder.approvalStages ?? []).map((s) => [s.stageKey, s.ownerUid ?? ''])),
     );
   }, [open, workOrder]);
 
-  const allStagesChosen = stages.every((s) => !!stageOwnerIds[s.stageKey]);
+  // An owner who is no longer an approver (disabled, role changed, removed) is not in the pool:
+  // the picker would show a blank box, so the stage counts as unowned until someone is picked.
+  const inPool = (uid: string | undefined) => !!uid && approvers.some((a) => a.uid === uid);
+  const allStagesChosen = stages.every((s) => inPool(stageOwnerIds[s.stageKey]));
 
   async function handleSave() {
-    if (!workOrder || !allStagesChosen) return;
+    // A level may be left unassigned and filled in later — the warning below
+    // says nobody can review it until then.
+    if (!workOrder) return;
     setSaving(true);
     try {
       const engineer = engineers.find((e) => e.uid === engineerId);
@@ -334,12 +353,18 @@ function ReassignDialog({
         });
       }
 
+      // Old 3-level survey: add the missing level(s) first, so the owner
+      // writes below find every stage in place.
+      if (addedKeys.size > 0) {
+        await upgradeApprovalChainFor(workOrder.id, workOrder.id);
+      }
+
       // One call per actually-changed stage. Each is its own transaction
       // because each rewrites the whole approvalStages array — batching them
       // client-side would mean computing the array from a stale snapshot.
       for (const stage of stages) {
-        const chosen = stageOwnerIds[stage.stageKey];
-        if (chosen === (stage.ownerUid ?? '')) continue;
+        const chosen = stageOwnerIds[stage.stageKey] ?? '';
+        if (!chosen || chosen === (stage.ownerUid ?? '')) continue;
         const owner = approvers.find((a) => a.uid === chosen);
         if (!owner) continue;
         await reassignApprovalStageOwner(workOrder.id, workOrder.id, stage.stageKey, {
@@ -400,7 +425,10 @@ function ReassignDialog({
             </p>
             {stages.map((stage, i) => {
               const locked  = stage.status === 'approved';
-              const isLive  = i === workOrder?.currentStageIndex;
+              const isLive  = i === liveIndex;
+              const isNew   = addedKeys.has(stage.stageKey);
+              const chosen  = stageOwnerIds[stage.stageKey] ?? '';
+              const stale   = !!chosen && !apprLoading && !inPool(chosen);
               return (
                 <div key={stage.stageKey} className="flex flex-col gap-1.5">
                   <label className="flex items-center gap-1.5 text-xs font-medium text-gray-600">
@@ -408,6 +436,11 @@ function ReassignDialog({
                     {locked && (
                       <span className="rounded-full bg-green-50 px-1.5 py-px text-[10px] font-semibold text-green-700">
                         Approved
+                      </span>
+                    )}
+                    {isNew && (
+                      <span className="rounded-full bg-blue-50 px-1.5 py-px text-[10px] font-semibold text-brand-blue">
+                        New level — added on Save
                       </span>
                     )}
                     {!locked && isLive && (
@@ -420,7 +453,7 @@ function ReassignDialog({
                     <Skeleton className="h-9 rounded-md" />
                   ) : (
                     <Select
-                      value={stageOwnerIds[stage.stageKey] ?? ''}
+                      value={stale ? '' : chosen}
                       onValueChange={(v) =>
                         setStageOwnerIds((prev) => ({ ...prev, [stage.stageKey]: v }))
                       }
@@ -451,7 +484,7 @@ function ReassignDialog({
             <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={saving}>
               Cancel
             </Button>
-            <Button type="button" size="sm" onClick={handleSave} disabled={saving || !allStagesChosen}>
+            <Button type="button" size="sm" onClick={handleSave} disabled={saving}>
               {saving ? 'Saving…' : 'Save'}
             </Button>
           </div>

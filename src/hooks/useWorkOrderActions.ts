@@ -12,6 +12,7 @@ import {
   SURVEY_APPROVAL_STAGES,
   SURVEY_APPROVAL_STAGE_COUNT,
   deriveStageOwnerUids,
+  upgradeApprovalChain,
 } from '@/lib/approvalStages';
 import type { WorkOrderStage, ApprovalStageResult } from '@/types';
 
@@ -393,5 +394,49 @@ export function useWorkOrderActions() {
     });
   }
 
-  return { createWorkOrder, reassignWorkOrder, reassignApprovalStageOwner, jumpToApprovalStage };
+  /**
+   * Upgrades an OLD survey (created before a stage was added) to the current
+   * chain — the in-app version of scripts/migrateApprovalChainV4.ts, one
+   * survey at a time, from the Reassign dialog.
+   *
+   * Missing stages are added unowned and pending (the admin then assigns them
+   * like any other); existing stages, their results and the live stage are
+   * untouched, and currentStageIndex keeps pointing at the same stage.
+   * approverUid and approvalStageOwnerUids need no change: no one new owns
+   * anything yet. Both documents are upgraded in ONE transaction, each from
+   * its own stored chain, so they can never end up different lengths.
+   *
+   * Admin-only (the admin branch of the rules has no field fence). Returns the
+   * keys that were added; [] when both documents are already current.
+   */
+  async function upgradeApprovalChainFor(workOrderId: string, surveyReportId: string): Promise<string[]> {
+    assertAdmin();
+    const refs = [doc(db, 'workOrders', workOrderId), doc(db, 'surveyReports', surveyReportId)];
+    return runTransaction(db, async (tx) => {
+      const snaps = await Promise.all(refs.map((r) => tx.get(r)));
+      const added = new Set<string>();
+      snaps.forEach((snap, i) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        const stored = (data['approvalStages'] as ApprovalStageResult[] | undefined) ?? [];
+        const index = typeof data['currentStageIndex'] === 'number' ? data['currentStageIndex'] : 0;
+        const up = upgradeApprovalChain(stored, index, (def): ApprovalStageResult => ({
+          stageKey: def.key, stageLabel: def.label, status: 'pending',
+          ownerUid: null, ownerName: null, reviewNotes: null, attachmentUrl: null,
+          // Plain null: Firestore rejects serverTimestamp() inside array elements.
+          actedAt: null,
+        } as ApprovalStageResult));
+        if (!up) return;
+        up.added.forEach((k) => added.add(k));
+        tx.update(refs[i], {
+          approvalStages:    up.stages,
+          currentStageIndex: up.currentStageIndex,
+          updatedAt:         serverTimestamp(),
+        });
+      });
+      return [...added];
+    });
+  }
+
+  return { createWorkOrder, reassignWorkOrder, reassignApprovalStageOwner, jumpToApprovalStage, upgradeApprovalChainFor };
 }

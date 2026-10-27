@@ -114,7 +114,7 @@ const TEMP_STAGE_DESIGNATIONS: readonly string[] = [
   'Approver Level 1',
   'EE PAC',
   'SE PAC (CO)',
-  'CE-ACID',
+  'CE-ACIP',
 ];
 const pillLabelAt = (i: number) => `Approver Level ${i + 1}`;
 const designationAt = (i: number) => TEMP_STAGE_DESIGNATIONS[i] ?? pillLabelAt(i);

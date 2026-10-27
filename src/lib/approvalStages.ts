@@ -65,3 +65,36 @@ export function deriveStageOwnerUids(
   const uids = stages.map((s) => s.ownerUid).filter((uid): uid is string => !!uid);
   return [...new Set(uids)];
 }
+
+/**
+ * Brings a stored chain up to the CURRENT stage list — for documents created
+ * before a stage was added (e.g. 3-stage surveys from before approver_level_3).
+ *
+ * Every stage this build defines is present afterwards, in this build's order:
+ * existing entries are kept exactly as stored (owner, status, notes, time); a
+ * missing one is added unowned and 'pending', since nobody was ever appointed
+ * to a level that did not exist. currentStageIndex keeps pointing at the SAME
+ * stage (by key), and a fully approved chain stays fully approved.
+ *
+ * Returns null when nothing needs adding, or when the stored chain holds a
+ * stage this build does not know — that is a data problem, not something to
+ * guess around on a document headed for government vetting.
+ */
+export function upgradeApprovalChain<T extends { stageKey: string; stageLabel: string }>(
+  stored: readonly T[],
+  currentStageIndex: number,
+  makeMissing: (def: ApprovalStageDef) => T,
+): { stages: T[]; currentStageIndex: number; added: string[] } | null {
+  if (stored.length === 0) return null;   // pre-chain document: has no chain to extend
+  const byKey = new Map(stored.map((s) => [s.stageKey, s]));
+  if (stored.some((s) => !findApprovalStage(s.stageKey))) return null;
+  const added = SURVEY_APPROVAL_STAGES.filter((d) => !byKey.has(d.key)).map((d) => d.key);
+  if (added.length === 0) return null;
+
+  const stages = SURVEY_APPROVAL_STAGES.map((d) => byKey.get(d.key) ?? makeMissing(d));
+  const liveKey = stored[currentStageIndex]?.stageKey;
+  const nextIndex = currentStageIndex >= stored.length || !liveKey
+    ? stages.length                                   // was complete — stays complete
+    : stages.findIndex((s) => s.stageKey === liveKey);
+  return { stages, currentStageIndex: nextIndex, added };
+}
