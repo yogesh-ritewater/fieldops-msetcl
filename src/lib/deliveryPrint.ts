@@ -81,7 +81,6 @@ export function buildDeliveryPrintHtml(
   .line span { white-space: nowrap; }
   .line i { flex: 1; border-bottom: 1px solid #000; height: 14px; }
   .sigbox { height: 40px; border-bottom: 1px solid #000; margin-top: 2px; }
-  .stamp { height: 44px; border: 1px dashed #777; margin-top: 8px; display: flex; align-items: center; justify-content: center; color: #777; }
   .toolbar { text-align: right; margin-bottom: 6px; }
   @media print {
     html { background: #fff; }
@@ -121,7 +120,6 @@ export function buildDeliveryPrintHtml(
       <div class="line"><span>Designation:</span><i></i></div>
       <div class="line"><span>Date:</span><i></i></div>
       <div style="margin-top:10px">Signature:</div><div class="sigbox"></div>
-      <div class="stamp">Office stamp</div>
     </div>
   </div>
   <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
