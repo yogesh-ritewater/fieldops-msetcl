@@ -88,6 +88,12 @@ export function MaterialDeliveryChecklist(props: Props) {
         <DialogPrimitive.Content
           aria-describedby={undefined}
           className="fixed inset-0 z-[9999] flex flex-col bg-brand-background focus:outline-none"
+          // Any panel still open behind this page (the substation's side panel)
+          // locks page scrolling by cancelling wheel/touch events at the
+          // document. Stopping them here — they never reach that lock — lets
+          // this page scroll with the mouse wheel and by touch.
+          onWheel={(e) => e.stopPropagation()}
+          onTouchMove={(e) => e.stopPropagation()}
         >
           {/* Header */}
           <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-3 py-2">
