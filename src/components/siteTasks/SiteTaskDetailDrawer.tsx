@@ -623,6 +623,13 @@ export function SiteTaskDetailDrawer({
                   disabled={boqSaving}
                   taskCode={task.taskCode}
                   taskId={task.id}
+                  docInfo={{
+                    siteName: task.siteName ?? task.siteCode,
+                    siteCode: task.siteCode,
+                    taskCode: task.taskCode,
+                    projectName: task.projectName ?? null,
+                    city: task.city ?? null,
+                  }}
                   footer={isReadOnly ? undefined : (
                     <>
                       <Button type="button" variant="outline" size="sm" onClick={() => setBoqOpen(false)} disabled={boqSaving}>

@@ -1,12 +1,15 @@
 import { useState, type ReactNode } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowLeft, Camera, ScanLine } from 'lucide-react';
+import { ArrowLeft, Camera, Printer, ScanLine } from 'lucide-react';
 import { PhotoZone } from '@/components/photos/PhotoZone';
 import { cn } from '@/lib/utils';
 import {
   DELIVERY_ITEMS, answerKey, photoKey, completedRows, type DeliveryField,
 } from '@/lib/materialDeliveryChecklist';
 import { BarcodeScanDialog } from './BarcodeScanDialog';
+import { SignedPdfAttach } from '@/components/survey/SignedPdfAttach';
+import { buildDeliveryPrintHtml, openDeliveryPrint, type DeliveryPrintInfo } from '@/lib/deliveryPrint';
+import { SIGNED_PDFS_KEY, SIGNED_PHOTOS_KEY } from '@/lib/materialDeliveryChecklist';
 
 export type ChecklistMode = 'field' | 'admin' | 'view';
 
@@ -27,6 +30,8 @@ interface Props {
   disabled: boolean;
   taskCode: string;
   taskId: string;
+  /** Substation / task details printed at the top of the PDF. */
+  docInfo: DeliveryPrintInfo;
   /** Bottom bar — e.g. the admin's Save button. Defaults to a Done button. */
   footer?: ReactNode;
 }
@@ -46,8 +51,12 @@ const cellInput =
 export function MaterialDeliveryChecklist(props: Props) {
   const {
     open, onClose, mode, title, answers, onAnswer, photos, onPhotos, surveyQty, surveyLoading,
-    showErrors, disabled, taskCode, taskId, footer,
+    showErrors, disabled, taskCode, taskId, footer, docInfo,
   } = props;
+  const [printBlocked, setPrintBlocked] = useState(false);
+  function generatePdf() {
+    setPrintBlocked(!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, photos, surveyQty)));
+  }
   const [scanFor, setScanFor] = useState<string | null>(null);
   const [photosFor, setPhotosFor] = useState<string | null>(null);
 
@@ -91,15 +100,30 @@ export function MaterialDeliveryChecklist(props: Props) {
               </DialogPrimitive.Title>
               <p className="truncate text-xs text-gray-500">{title}</p>
             </div>
-            <span className="shrink-0 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-semibold text-brand-blue">
+            <span className="hidden shrink-0 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-semibold text-brand-blue sm:inline">
               {done}/{DELIVERY_ITEMS.length} received
             </span>
+            <button
+              type="button"
+              onClick={generatePdf}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-blue px-3 py-2 text-xs font-medium text-white hover:bg-brand-blue/90"
+            >
+              <Printer className="h-4 w-4" /> Generate PDF
+            </button>
           </div>
+          {printBlocked && (
+            <p className="bg-amber-50 px-4 py-2 text-xs text-amber-800">
+              The browser blocked the new tab. Allow pop-ups for this site, then press Generate PDF again.
+            </p>
+          )}
 
           {/* Table — scrolls both ways inside the page */}
           <div className="flex-1 overflow-auto p-4">
-            <table className="min-w-[1180px] w-full border-separate border-spacing-0 overflow-hidden rounded-xl border border-gray-200 bg-white text-sm">
-              <thead className="sticky top-0 z-10 bg-gray-50 text-xs font-semibold text-gray-600">
+            <table className="min-w-[1180px] w-full border-collapse border border-gray-500 bg-white text-sm">
+              <caption className="border border-b-0 border-gray-500 bg-white py-2 text-base font-bold text-gray-900">
+                Bill of Quantity (As per Survey)
+              </caption>
+              <thead className="sticky top-0 z-10 bg-gray-200 text-xs font-bold text-gray-900">
                 <tr>
                   {[
                     ['S.No', 'w-12 text-center'],
@@ -113,7 +137,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                     ['Received Photos', 'w-36 text-left'],
                     ['Remarks', 'min-w-[160px] text-left'],
                   ].map(([h, cls]) => (
-                    <th key={h} className={cn('border-b border-gray-200 px-2 py-2.5 leading-tight', cls)}>
+                    <th key={h} className={cn('border border-gray-500 px-2 py-2 leading-tight', cls)}>
                       {h}{h === 'Received Quantity' && canEditField ? <> {req}</> : null}
                     </th>
                   ))}
@@ -124,13 +148,13 @@ export function MaterialDeliveryChecklist(props: Props) {
                   const survey = val(item.key, 'survey') || (surveyLoading ? '' : surveyQty[item.key] ?? '');
                   const itemPhotos = photos[photoKey(item.key)] ?? [];
                   const serial = val(item.key, 'serial');
-                  const rowBorder = i < DELIVERY_ITEMS.length - 1 ? 'border-b border-gray-100' : '';
+                  const rowBorder = 'border border-gray-400';
                   return (
                     <tr key={item.key} className="align-middle hover:bg-blue-50/30">
                       <td className={cn('px-2 py-2 text-center text-gray-500', rowBorder)}>{i + 1}</td>
                       <td className={cn('px-2 py-2 font-medium text-gray-900', rowBorder)}>{item.label}</td>
                       <td className={cn('px-2 py-2 text-gray-500', rowBorder)}>{item.unit}</td>
-                      <td className={cn('px-2 py-2 text-right font-semibold text-gray-900', rowBorder)}>
+                      <td className={cn('px-2 py-2 text-right font-bold text-gray-900', rowBorder)}>
                         {surveyLoading && !survey ? '…' : survey || '—'}
                       </td>
                       <td className={cn('px-2 py-2', rowBorder)}>{qty(item.key, 'modified', canEditAdmin)}</td>
@@ -202,6 +226,51 @@ export function MaterialDeliveryChecklist(props: Props) {
                 })}
               </tbody>
             </table>
+
+            {/* Signed delivery confirmation — the printed PDF, signed on paper
+                by the Substation In-charge, photographed or scanned back in. */}
+            <section className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
+              <h3 className="text-sm font-semibold text-gray-900">Signed delivery confirmation</h3>
+              <p className="mb-3 text-xs text-gray-500">
+                Press <b>Generate PDF</b>, print it, have the Substation In-charge sign and stamp it, then upload a photo
+                or a scanned PDF of the signed copy here. This is the confirmation of delivery.
+              </p>
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <p className="mb-1 text-xs font-medium text-gray-600">Photo of the signed copy</p>
+                  {canEditField ? (
+                    <PhotoZone
+                      label="Signed copy photos"
+                      photos={photos[SIGNED_PHOTOS_KEY] ?? []}
+                      onPhotosChange={(urls) => onPhotos(SIGNED_PHOTOS_KEY, urls)}
+                      disabled={disabled}
+                      taskNum={taskCode}
+                      taskId={taskId}
+                      subtaskId="dl-signed"
+                      photoType="subtask"
+                    />
+                  ) : (photos[SIGNED_PHOTOS_KEY]?.length ? (
+                    <div className="flex flex-wrap gap-2">
+                      {(photos[SIGNED_PHOTOS_KEY] ?? []).map((url) => (
+                        <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                          <img src={url} alt="" className="h-24 w-24 rounded-md border border-gray-200 object-cover" />
+                        </a>
+                      ))}
+                    </div>
+                  ) : <p className="text-sm text-gray-400">Not uploaded yet.</p>)}
+                </div>
+                <div>
+                  <p className="mb-1 text-xs font-medium text-gray-600">Or a scanned PDF</p>
+                  <SignedPdfAttach
+                    pdfs={photos[SIGNED_PDFS_KEY] ?? []}
+                    onChange={(urls) => onPhotos(SIGNED_PDFS_KEY, urls)}
+                    siteCode={docInfo.siteCode}
+                    readOnly={!canEditField || disabled}
+                    label="Signed delivery confirmation (PDF)"
+                  />
+                </div>
+              </div>
+            </section>
           </div>
 
           {/* Footer */}

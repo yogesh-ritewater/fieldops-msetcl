@@ -65,6 +65,9 @@ export const isAdminKey = (k: string) => ADMIN_FIELDS.some((f) => k.endsWith(':'
 export const answerKey = (item: string, field: DeliveryField) => `${PREFIX}${item}:${field}`;
 export const photoKey  = (item: string) => `${PREFIX}${item}`;
 export const isDeliveryKey = (k: string) => k.startsWith(PREFIX);
+/** Signed delivery confirmation (the printed BOQ signed by the Substation In-charge). */
+export const SIGNED_PHOTOS_KEY = `${PREFIX}signed`;
+export const SIGNED_PDFS_KEY   = `${PREFIX}signedPdf`;
 
 /** Only the Material Delivery task gets the checklist (matched by name or key). */
 export function isMaterialDeliveryTask(task: Pick<SiteTask, 'taskKey' | 'taskLabel'>): boolean {
