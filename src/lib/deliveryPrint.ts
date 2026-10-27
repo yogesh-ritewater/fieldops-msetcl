@@ -108,21 +108,20 @@ export function buildDeliveryPrintHtml(
   <p class="decl">Certified that the material listed above, in the quantities shown under “Received Quantity”, has been received at the substation in good condition.</p>
   <div class="signs">
     <div class="sign">
-      <h3>Substation In-charge (MSETCL)</h3>
-      <div class="line"><span>Name:</span><i></i></div>
-      <div class="line"><span>Designation:</span><i></i></div>
-      <div class="line"><span>Employee ID:</span><i></i></div>
-      <div class="line"><span>Date:</span><i></i></div>
-      <div style="margin-top:10px">Signature:</div><div class="sigbox"></div>
-      <div class="stamp">Office stamp</div>
-    </div>
-    <div class="sign">
-      <h3>Delivered by — Rite Water Solutions representative</h3>
+      <h3>1. Delivered by — Rite Water Solutions representative</h3>
       <div class="line"><span>Name:</span><i></i></div>
       <div class="line"><span>Designation:</span><i></i></div>
       <div class="line"><span>Mobile:</span><i></i></div>
       <div class="line"><span>Date:</span><i></i></div>
       <div style="margin-top:10px">Signature:</div><div class="sigbox"></div>
+    </div>
+    <div class="sign">
+      <h3>2. Received by — Substation In-charge (MSETCL)</h3>
+      <div class="line"><span>Name:</span><i></i></div>
+      <div class="line"><span>Designation:</span><i></i></div>
+      <div class="line"><span>Date:</span><i></i></div>
+      <div style="margin-top:10px">Signature:</div><div class="sigbox"></div>
+      <div class="stamp">Office stamp</div>
     </div>
   </div>
   <script>window.addEventListener('load', function () { setTimeout(function () { window.print(); }, 300); });</script>
