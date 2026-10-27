@@ -403,7 +403,9 @@ export function SiteTaskDetailDrawer({
 
   return (
     <>
-      <Sheet open={open} onOpenChange={(v) => !v && onClose()}>
+      {/* Hidden while the BOQ checklist page is open: one dialog at a time, so the
+          page scrolls normally (nested inside this Sheet, the mouse wheel was blocked). */}
+      <Sheet open={open && !boqOpen} onOpenChange={(v) => !v && onClose()}>
         <SheetContent
           side="bottom"
           aria-describedby={undefined}
@@ -608,39 +610,6 @@ export function SiteTaskDetailDrawer({
                   </span>
                   <span className="text-xs font-medium text-brand-blue">Open</span>
                 </button>
-                <MaterialDeliveryChecklist
-                  open={boqOpen}
-                  onClose={() => { if (!boqSaving) setBoqOpen(false); }}
-                  mode={isReadOnly ? 'view' : 'admin'}
-                  title={`${task.siteName ?? task.siteCode} · ${task.taskCode}`}
-                  answers={boqAnswers}
-                  onAnswer={(k, v) => setBoqAnswers((prev) => ({ ...prev, [k]: v }))}
-                  photos={boqPhotos}
-                  onPhotos={(k, urls) => setBoqPhotos((prev) => ({ ...prev, [k]: urls }))}
-                  surveyQty={boqSurvey.quantities}
-                  surveyLoading={boqSurvey.loading}
-                  showErrors={false}
-                  disabled={boqSaving}
-                  taskCode={task.taskCode}
-                  taskId={task.id}
-                  docInfo={{
-                    siteName: task.siteName ?? task.siteCode,
-                    siteCode: task.siteCode,
-                    taskCode: task.taskCode,
-                    projectName: task.projectName ?? null,
-                    city: task.city ?? null,
-                  }}
-                  footer={isReadOnly ? undefined : (
-                    <>
-                      <Button type="button" variant="outline" size="sm" onClick={() => setBoqOpen(false)} disabled={boqSaving}>
-                        Cancel
-                      </Button>
-                      <Button type="button" size="sm" onClick={saveBoq} disabled={boqSaving}>
-                        {boqSaving ? 'Saving…' : 'Save'}
-                      </Button>
-                    </>
-                  )}
-                />
               </section>
             )}
 
@@ -864,6 +833,42 @@ export function SiteTaskDetailDrawer({
           </div>
         </SheetContent>
       </Sheet>
+
+      {task && hasBoqChecklist && (
+          <MaterialDeliveryChecklist
+            open={boqOpen}
+            onClose={() => { if (!boqSaving) setBoqOpen(false); }}
+            mode={isReadOnly ? 'view' : 'admin'}
+            title={`${task.siteName ?? task.siteCode} · ${task.taskCode}`}
+            answers={boqAnswers}
+            onAnswer={(k, v) => setBoqAnswers((prev) => ({ ...prev, [k]: v }))}
+            photos={boqPhotos}
+            onPhotos={(k, urls) => setBoqPhotos((prev) => ({ ...prev, [k]: urls }))}
+            surveyQty={boqSurvey.quantities}
+            surveyLoading={boqSurvey.loading}
+            showErrors={false}
+            disabled={boqSaving}
+            taskCode={task.taskCode}
+            taskId={task.id}
+            docInfo={{
+              siteName: task.siteName ?? task.siteCode,
+              siteCode: task.siteCode,
+              taskCode: task.taskCode,
+              projectName: task.projectName ?? null,
+              city: task.city ?? null,
+            }}
+            footer={isReadOnly ? undefined : (
+              <>
+                <Button type="button" variant="outline" size="sm" onClick={() => setBoqOpen(false)} disabled={boqSaving}>
+                  Cancel
+                </Button>
+                <Button type="button" size="sm" onClick={saveBoq} disabled={boqSaving}>
+                  {boqSaving ? 'Saving…' : 'Save'}
+                </Button>
+              </>
+            )}
+          />
+        )}
 
       {/* ── Lightbox ─────────────────────────────────────────────────────── */}
       {lightboxUrl && (

@@ -38,7 +38,7 @@ interface Props {
 
 const req = <span className="text-brand-red">*</span>;
 const cellInput =
-  'h-8 w-full rounded-md border border-gray-200 bg-white px-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-blue/30 disabled:bg-gray-50';
+  'h-7 w-full rounded border border-gray-200 bg-white px-1.5 text-[13px] focus:outline-none focus:ring-2 focus:ring-brand-blue/30 disabled:bg-gray-50';
 
 /**
  * Full-screen "Bill of Quantity (As per Survey)" checklist, as a TABLE — one
@@ -90,7 +90,7 @@ export function MaterialDeliveryChecklist(props: Props) {
           className="fixed inset-0 z-[9999] flex flex-col bg-brand-background focus:outline-none"
         >
           {/* Header */}
-          <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-4 py-3">
+          <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-3 py-2">
             <button type="button" onClick={onClose} aria-label="Back" className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50">
               <ArrowLeft className="h-4 w-4" />
             </button>
@@ -118,26 +118,26 @@ export function MaterialDeliveryChecklist(props: Props) {
           )}
 
           {/* Table — scrolls both ways inside the page */}
-          <div className="flex-1 overflow-auto p-4">
-            <table className="min-w-[1180px] w-full border-collapse border border-gray-500 bg-white text-sm">
+          <div className="flex-1 overflow-auto px-3 pb-3">
+            <table className="mt-3 min-w-[960px] w-full border-collapse border border-gray-500 bg-white text-[13px]">
               <caption className="border border-b-0 border-gray-500 bg-white py-2 text-base font-bold text-gray-900">
                 Bill of Quantity (As per Survey)
               </caption>
               <thead className="sticky top-0 z-10 bg-gray-200 text-xs font-bold text-gray-900">
                 <tr>
                   {[
-                    ['S.No', 'w-12 text-center'],
-                    ['Item', 'min-w-[220px] text-left'],
+                    ['S.No', 'w-10 text-center'],
+                    ['Item', 'min-w-[170px] text-left'],
                     ['Unit', 'w-14 text-left'],
-                    ['Required as per Survey', 'w-28 text-right'],
-                    ['Modified by Admin', 'w-28 text-right'],
-                    ['Warehouse Quantity', 'w-28 text-right'],
-                    ['Received Quantity', 'w-28 text-right'],
-                    ['Serial No.', 'min-w-[220px] text-left'],
-                    ['Received Photos', 'w-36 text-left'],
-                    ['Remarks', 'min-w-[160px] text-left'],
+                    ['Required as per Survey', 'w-[88px] text-right'],
+                    ['Modified by Admin', 'w-[88px] text-right'],
+                    ['Warehouse Quantity', 'w-[88px] text-right'],
+                    ['Received Quantity', 'w-[88px] text-right'],
+                    ['Serial No.', 'min-w-[170px] text-left'],
+                    ['Received Photos', 'w-28 text-left'],
+                    ['Remarks', 'min-w-[130px] text-left'],
                   ].map(([h, cls]) => (
-                    <th key={h} className={cn('border border-gray-500 px-2 py-2 leading-tight', cls)}>
+                    <th key={h} className={cn('border border-gray-500 px-1.5 py-1 text-xs leading-tight', cls)}>
                       {h}{h === 'Received Quantity' && canEditField ? <> {req}</> : null}
                     </th>
                   ))}
@@ -151,18 +151,18 @@ export function MaterialDeliveryChecklist(props: Props) {
                   const rowBorder = 'border border-gray-400';
                   return (
                     <tr key={item.key} className="align-middle hover:bg-blue-50/30">
-                      <td className={cn('px-2 py-2 text-center text-gray-500', rowBorder)}>{i + 1}</td>
-                      <td className={cn('px-2 py-2 font-medium text-gray-900', rowBorder)}>{item.label}</td>
-                      <td className={cn('px-2 py-2 text-gray-500', rowBorder)}>{item.unit}</td>
-                      <td className={cn('px-2 py-2 text-right font-bold text-gray-900', rowBorder)}>
+                      <td className={cn('px-1.5 py-1 text-center text-gray-500', rowBorder)}>{i + 1}</td>
+                      <td className={cn('px-1.5 py-1 font-medium text-gray-900', rowBorder)}>{item.label}</td>
+                      <td className={cn('px-1.5 py-1 text-gray-500', rowBorder)}>{item.unit}</td>
+                      <td className={cn('px-1.5 py-1 text-right font-bold text-gray-900', rowBorder)}>
                         {surveyLoading && !survey ? '…' : survey || '—'}
                       </td>
-                      <td className={cn('px-2 py-2', rowBorder)}>{qty(item.key, 'modified', canEditAdmin)}</td>
-                      <td className={cn('px-2 py-2', rowBorder)}>{qty(item.key, 'warehouse', canEditAdmin)}</td>
-                      <td className={cn('px-2 py-2', rowBorder)}>{qty(item.key, 'received', canEditField)}</td>
+                      <td className={cn('px-1.5 py-1', rowBorder)}>{qty(item.key, 'modified', canEditAdmin)}</td>
+                      <td className={cn('px-1.5 py-1', rowBorder)}>{qty(item.key, 'warehouse', canEditAdmin)}</td>
+                      <td className={cn('px-1.5 py-1', rowBorder)}>{qty(item.key, 'received', canEditField)}</td>
 
                       {/* Serial No. — typed or scanned; not asked for where the sheet says Not Required */}
-                      <td className={cn('px-2 py-2', rowBorder)}>
+                      <td className={cn('px-1.5 py-1', rowBorder)}>
                         {item.serial === 'none' ? (
                           <span className="text-xs text-gray-400">Not required</span>
                         ) : canEditField ? (
@@ -180,7 +180,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                               disabled={disabled}
                               title="Scan barcode"
                               aria-label={`Scan barcode for ${item.label}`}
-                              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-gray-200 text-brand-blue hover:bg-blue-50"
+                              className="flex h-7 w-7 shrink-0 items-center justify-center rounded border border-gray-200 text-brand-blue hover:bg-blue-50"
                             >
                               <ScanLine className="h-4 w-4" />
                             </button>
@@ -191,25 +191,25 @@ export function MaterialDeliveryChecklist(props: Props) {
                       </td>
 
                       {/* Photos — thumbnails here, add/remove in a small pop-up */}
-                      <td className={cn('px-2 py-2', rowBorder)}>
+                      <td className={cn('px-1.5 py-1', rowBorder)}>
                         <button
                           type="button"
                           onClick={() => setPhotosFor(item.key)}
                           className={cn(
-                            'flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs hover:bg-blue-50',
+                            'flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs hover:bg-blue-50',
                             canEditField && showErrors && itemPhotos.length === 0
                               ? 'border-brand-red text-brand-red'
                               : 'border-gray-200 text-gray-700',
                           )}
                         >
                           {itemPhotos[0]
-                            ? <img src={itemPhotos[0]} alt="" className="h-6 w-6 rounded object-cover" />
+                            ? <img src={itemPhotos[0]} alt="" className="h-5 w-5 rounded object-cover" />
                             : <Camera className="h-4 w-4 text-brand-blue" />}
                           {itemPhotos.length ? `${itemPhotos.length} photo${itemPhotos.length > 1 ? 's' : ''}` : canEditField ? 'Add photo' : 'None'}
                         </button>
                       </td>
 
-                      <td className={cn('px-2 py-2', rowBorder)}>
+                      <td className={cn('px-1.5 py-1', rowBorder)}>
                         {canEditField ? (
                           <input
                             value={val(item.key, 'remarks')}
@@ -229,7 +229,7 @@ export function MaterialDeliveryChecklist(props: Props) {
 
             {/* Signed delivery confirmation — the printed PDF, signed on paper
                 by the Substation In-charge, photographed or scanned back in. */}
-            <section className="mt-4 rounded-xl border border-gray-200 bg-white p-4">
+            <section className="mt-3 rounded-lg border border-gray-200 bg-white p-3">
               <h3 className="text-sm font-semibold text-gray-900">Signed delivery confirmation</h3>
               <p className="mb-3 text-xs text-gray-500">
                 Press <b>Generate PDF</b>, print it, have the Substation In-charge sign and stamp it, then upload a photo
@@ -274,7 +274,7 @@ export function MaterialDeliveryChecklist(props: Props) {
           </div>
 
           {/* Footer */}
-          <div className="border-t border-gray-200 bg-white px-4 py-3">
+          <div className="border-t border-gray-200 bg-white px-3 py-2">
             <div className="flex justify-end gap-2">
               {footer ?? (
                 <button
