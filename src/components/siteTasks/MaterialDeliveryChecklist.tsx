@@ -55,7 +55,7 @@ export function MaterialDeliveryChecklist(props: Props) {
   } = props;
   const [printBlocked, setPrintBlocked] = useState(false);
   function generatePdf() {
-    setPrintBlocked(!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, photos, surveyQty)));
+    setPrintBlocked(!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, surveyQty)));
   }
   const [scanFor, setScanFor] = useState<string | null>(null);
   const [photosFor, setPhotosFor] = useState<string | null>(null);

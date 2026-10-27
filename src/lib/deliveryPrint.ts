@@ -9,7 +9,7 @@
  * representative prints this, has it signed on paper, and uploads a photo /
  * scan of the signed copy back into the checklist as delivery confirmation.
  */
-import { DELIVERY_ITEMS, answerKey, photoKey } from '@/lib/materialDeliveryChecklist';
+import { DELIVERY_ITEMS, answerKey } from '@/lib/materialDeliveryChecklist';
 
 export interface DeliveryPrintInfo {
   siteName: string;
@@ -25,14 +25,12 @@ const esc = (v: string) =>
 export function buildDeliveryPrintHtml(
   info: DeliveryPrintInfo,
   answers: Record<string, string>,
-  photos: Record<string, string[]>,
   surveyQty: Record<string, string | null>,
   printedAt: Date = new Date(),
 ): string {
   const val = (item: string, f: Parameters<typeof answerKey>[1]) => (answers[answerKey(item, f)] ?? '').trim();
   const rows = DELIVERY_ITEMS.map((item, i) => {
     const survey = val(item.key, 'survey') || surveyQty[item.key] || '';
-    const snaps = photos[photoKey(item.key)]?.length ?? 0;
     const serial = item.serial === 'none' ? '<span class="na">Not required</span>' : esc(val(item.key, 'serial'));
     return `<tr>
       <td class="c">${i + 1}</td>
@@ -43,7 +41,6 @@ export function buildDeliveryPrintHtml(
       <td class="r">${esc(val(item.key, 'warehouse'))}</td>
       <td class="r">${esc(val(item.key, 'received'))}</td>
       <td class="serial">${serial}</td>
-      <td class="c">${snaps ? `${snaps}` : ''}</td>
       <td>${esc(val(item.key, 'remarks'))}</td>
     </tr>`;
   }).join('');
@@ -70,8 +67,9 @@ export function buildDeliveryPrintHtml(
   h1 { text-align: center; font-size: 14px; margin: 0 0 6px; }
   .meta { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 8px; font-size: 9.5px; }
   table { width: 100%; border-collapse: collapse; table-layout: fixed; }
-  th, td { border: 1px solid #000; padding: 2px 3px; vertical-align: middle; overflow-wrap: anywhere; }
-  th { background: #d9d9d9; font-weight: 700; text-align: center; font-size: 8.5px; line-height: 1.15; }
+  /* Words never split mid-word; only a single over-long token (a serial) may break. */
+  th, td { border: 1px solid #000; padding: 2px 3px; vertical-align: middle; overflow-wrap: break-word; word-break: normal; hyphens: none; }
+  th { background: #d9d9d9; font-weight: 700; text-align: center; font-size: 8px; line-height: 1.15; overflow-wrap: normal; padding: 2px 1px; }
   td.c { text-align: center; } td.r { text-align: right; font-weight: 700; }
   td.serial { word-break: break-all; font-size: 8.5px; }
   .na { color: #666; font-style: italic; }
@@ -98,12 +96,12 @@ export function buildDeliveryPrintHtml(
   <div class="meta">${meta}</div>
   <table>
     <colgroup>
-      <col style="width:4%"><col style="width:21%"><col style="width:5%"><col style="width:7.5%"><col style="width:7.5%">
-      <col style="width:7.5%"><col style="width:7.5%"><col style="width:20%"><col style="width:5%"><col style="width:15%">
+      <col style="width:4%"><col style="width:23%"><col style="width:5%"><col style="width:7.5%"><col style="width:7.5%">
+      <col style="width:7.5%"><col style="width:7.5%"><col style="width:21%"><col style="width:16.5%">
     </colgroup>
     <thead><tr>
       <th>S.No</th><th>Item</th><th>Unit</th><th>Required as per Survey</th><th>Modified by Admin</th>
-      <th>Warehouse Quantity</th><th>Received Quantity</th><th>Serial No.</th><th>Snaps</th><th>Remarks</th>
+      <th>Warehouse Quantity</th><th>Received Quantity</th><th>Serial No.</th><th>Remarks</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>
