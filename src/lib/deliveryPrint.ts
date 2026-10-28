@@ -66,7 +66,7 @@ export function buildDeliveryPrintHtml(
 
   return `<!doctype html>
 <html><head><meta charset="utf-8">
-<title>Material Delivery — ${esc(info.siteCode)} — ${esc(info.taskCode)}</title>
+<title>${orderedOnly ? 'Additional DO' : 'Material Delivery'} — ${esc(info.siteCode)} — ${esc(info.taskCode)}</title>
 <style>
   * { box-sizing: border-box; }
   /* A4 portrait: 210mm wide, 10mm margins → 190mm of content. The page is
@@ -102,7 +102,7 @@ export function buildDeliveryPrintHtml(
 </style></head>
 <body>
   <div class="toolbar"><button onclick="window.print()">Print / Save as PDF</button></div>
-  <h1>Bill of Quantity (As per Survey) — Material Delivery Confirmation</h1>
+  <h1>${orderedOnly ? 'Additional DO' : 'Bill of Quantity (As per Survey)'} — Material Delivery Confirmation</h1>
   <div class="meta">${meta}</div>
   <table>
     <colgroup>
