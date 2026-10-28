@@ -11,7 +11,7 @@ import { deleteDispatchOrder, saveDispatchOrder, useSiteDispatchOrder } from '@/
 import { useSiteActions } from '@/hooks/useSiteActions';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { deliveryChecklistEnabled, isMaterialDeliveryTask } from '@/lib/materialDeliveryChecklist';
+import { ADDITIONAL_DO_TEMPLATE, deliveryChecklistEnabled, isMaterialDeliveryTask } from '@/lib/materialDeliveryChecklist';
 import { formatDate } from '@/lib/taskUtils';
 import type { Site, SiteTask, TaskTemplate } from '@/types';
 
@@ -42,7 +42,7 @@ export function SiteDispatchOrderSection({
   const [adding, setAdding] = useState(false);
   // The admin's Additional DO task type: BOQ checklist on, not Material Delivery.
   const addlTemplate = templates.find((tp) => deliveryChecklistEnabled(tp)
-    && !isMaterialDeliveryTask({ taskKey: tp.taskKey, taskLabel: tp.label }));
+    && !isMaterialDeliveryTask({ taskKey: tp.taskKey, taskLabel: tp.label })) ?? ADDITIONAL_DO_TEMPLATE;
   const addlCount = addlTemplate ? siteTasks.filter((t) => t.taskKey === addlTemplate.taskKey).length : 0;
   async function addAdditional() {
     if (!addlTemplate) return;

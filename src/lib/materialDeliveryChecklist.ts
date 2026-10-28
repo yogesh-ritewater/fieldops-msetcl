@@ -99,6 +99,15 @@ export function isMaterialDeliveryTask(task: Pick<SiteTask, 'taskKey' | 'taskLab
   return norm(task.taskLabel) === 'materialdelivery' || norm(task.taskKey) === 'matdel';
 }
 
+/** Built-in Additional DO task type, used when the project has none of its own. */
+export const ADDITIONAL_DO_TEMPLATE: TaskTemplate = {
+  taskKey: 'adddo', label: 'Additional DO', colour: '#7c3aed', sortOrder: 999, subtasks: [], deliveryChecklist: true,
+};
+export function isAdditionalDoTask(task: Pick<SiteTask, 'taskKey'>): boolean {
+  return task.taskKey === ADDITIONAL_DO_TEMPLATE.taskKey;
+}
+
+
 /**
  * Whether a task type shows the checklist: the admin's setting on the task
  * type when set; otherwise on for Material Delivery only (the default, so it
@@ -108,6 +117,7 @@ export function deliveryChecklistEnabled(
   template: Pick<TaskTemplate, 'taskKey' | 'label' | 'deliveryChecklist'> | null | undefined,
   task?: Pick<SiteTask, 'taskKey' | 'taskLabel'>,
 ): boolean {
+  if (task && isAdditionalDoTask(task)) return true;
   if (typeof template?.deliveryChecklist === 'boolean') return template.deliveryChecklist;
   if (template) return isMaterialDeliveryTask({ taskKey: template.taskKey, taskLabel: template.label });
   return task ? isMaterialDeliveryTask(task) : false;
