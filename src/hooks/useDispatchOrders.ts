@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  collection, doc, onSnapshot, query, serverTimestamp, setDoc, where,
+  collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, where,
   type DocumentData,
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
@@ -100,4 +100,9 @@ export async function saveDispatchOrder(input: DispatchOrderInput, uid: string, 
     updatedAt:     serverTimestamp(),
     ...(isNew ? { createdAt: serverTimestamp(), createdBy: uid } : {}),
   }, { merge: true });
+}
+
+/** Deletes the site's Dispatch Order. Admin-only (firestore.rules). Checklist data on the task is kept. */
+export async function deleteDispatchOrder(siteId: string): Promise<void> {
+  await deleteDoc(doc(db, 'dispatchOrders', siteId));
 }

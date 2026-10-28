@@ -7,7 +7,7 @@ import { useToast } from '@/components/ui/toast';
 import { useAuthStore } from '@/store/authStore';
 import { useUserStore } from '@/store/userStore';
 import { useWarehouses } from '@/hooks/useWarehouses';
-import { saveDispatchOrder, useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
+import { deleteDispatchOrder, saveDispatchOrder, useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { deliveryChecklistEnabled } from '@/lib/materialDeliveryChecklist';
@@ -42,6 +42,20 @@ export function SiteDispatchOrderSection({
   const [warehouseId, setWarehouseId] = useState('');
   const [siteRepUid, setSiteRepUid] = useState(NONE);
   const [saving, setSaving] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  async function remove() {
+    setSaving(true);
+    try {
+      await deleteDispatchOrder(site.id);
+      showToast('Dispatch Order deleted', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not delete', 'error');
+    } finally {
+      setSaving(false);
+      setConfirmDelete(false);
+    }
+  }
 
   // The task whose BOQ checklist the warehouse fills.
   const boqTask = siteTasks.find((t) =>
@@ -146,7 +160,20 @@ export function SiteDispatchOrderSection({
             <p className="text-xs text-gray-500">Site Representative: {order.siteRepName ?? 'Not assigned yet'}</p>
             <p className="text-xs text-gray-400">Created {formatDate(order.createdAt)}{order.taskCode ? ` · ${order.taskCode}` : ''}</p>
           </div>
-          <Button variant="outline" size="sm" onClick={startEdit}>Edit</Button>
+          {confirmDelete ? (
+            <div className="flex flex-col items-end gap-1">
+              <span className="text-xs text-gray-600">Delete this Dispatch Order?</span>
+              <div className="flex gap-1">
+                <Button variant="outline" size="sm" onClick={() => setConfirmDelete(false)} disabled={saving}>Keep</Button>
+                <Button size="sm" className="bg-brand-red hover:bg-brand-red/90" onClick={remove} disabled={saving}>Delete</Button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex gap-1">
+              <Button variant="outline" size="sm" onClick={startEdit}>Edit</Button>
+              <Button variant="outline" size="sm" className="text-brand-red" onClick={() => setConfirmDelete(true)}>Delete</Button>
+            </div>
+          )}
         </div>
       ) : (
         <button
