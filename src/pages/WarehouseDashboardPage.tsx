@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { MapPin, Trash2, Truck, User as UserIcon } from 'lucide-react';
+import { MapPin, Truck, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useAuthStore } from '@/store/authStore';
-import { deleteDispatchOrder, useWarehouseDispatchOrders } from '@/hooks/useDispatchOrders';
+import { useWarehouseDispatchOrders } from '@/hooks/useDispatchOrders';
 import { useSiteTasks } from '@/hooks/useSiteTasks';
 import { saveWarehouseCells } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
@@ -21,7 +21,6 @@ export function WarehouseDashboardPage() {
   const { currentUser } = useAuthStore();
   const { orders, loading, error } = useWarehouseDispatchOrders(currentUser?.warehouseId);
   const [openOrder, setOpenOrder] = useState<DispatchOrder | null>(null);
-  const { showToast } = useToast();
 
   if (!currentUser?.warehouseId) {
     return (
@@ -59,13 +58,6 @@ export function WarehouseDashboardPage() {
                   <span>DO created {formatDate(o.createdAt)}</span>
                 </p>
               </div>
-              {/* TEMP: delete garbage DOs */}
-              <Button size="sm" variant="outline" title="Delete Dispatch Order" className="text-brand-red"
-                onClick={async () => {
-                  if (!window.confirm(`Delete this Dispatch Order (${o.taskCode ?? o.siteCode})?`)) return;
-                  try { await deleteDispatchOrder(o.id); showToast('Dispatch Order deleted', 'success'); }
-                  catch (err) { showToast(err instanceof Error ? err.message : 'Could not delete', 'error'); }
-                }}><Trash2 className="h-4 w-4" /></Button>
               <Button size="sm" onClick={() => setOpenOrder(o)} disabled={!o.taskId}>
                 {o.taskId ? 'Open BOQ checklist' : 'No checklist yet'}
               </Button>
