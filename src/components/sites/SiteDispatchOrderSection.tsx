@@ -8,10 +8,12 @@ import { useAuthStore } from '@/store/authStore';
 import { useUserStore } from '@/store/userStore';
 import { useWarehouses } from '@/hooks/useWarehouses';
 import { deleteDispatchOrder, saveDispatchOrder, useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useDeliveryItems } from '@/hooks/useDeliveryItems';
 import { useSiteActions } from '@/hooks/useSiteActions';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { ADDITIONAL_DO_TEMPLATE, deliveryChecklistEnabled, isMaterialDeliveryTask } from '@/lib/materialDeliveryChecklist';
+import { ADDITIONAL_DO_TEMPLATE, answerKey, deliveryChecklistEnabled, isMaterialDeliveryTask } from '@/lib/materialDeliveryChecklist';
 import { formatDate } from '@/lib/taskUtils';
 import type { Site, SiteTask, TaskTemplate } from '@/types';
 
@@ -37,41 +39,24 @@ export function SiteDispatchOrderSection({
   // "Additional DO" tasks for items ordered later.
   const boqTasks = siteTasks.filter((t) =>
     deliveryChecklistEnabled(templates.find((tp) => tp.taskKey === t.taskKey), t));
-  const { addSiteTask } = useSiteActions();
-  const { showToast } = useToast();
-  const [adding, setAdding] = useState(false);
   // The admin's Additional DO task type: BOQ checklist on, not Material Delivery.
   const addlTemplate = templates.find((tp) => deliveryChecklistEnabled(tp)
     && !isMaterialDeliveryTask({ taskKey: tp.taskKey, taskLabel: tp.label })) ?? ADDITIONAL_DO_TEMPLATE;
-  const addlCount = addlTemplate ? siteTasks.filter((t) => t.taskKey === addlTemplate.taskKey).length : 0;
-  async function addAdditional() {
-    if (!addlTemplate) return;
-    setAdding(true);
-    try {
-      const ok = await addSiteTask(site, addlTemplate, addlCount + 1);
-      showToast(ok ? addlTemplate.label + ' added' : 'Already added — try again', ok ? 'success' : 'error');
-    } catch (err) {
-      showToast(err instanceof Error ? err.message : 'Could not add', 'error');
-    } finally {
-      setAdding(false);
-    }
-  }
+  const addlCount = siteTasks.filter((t) => t.taskKey === addlTemplate.taskKey).length;
+  const [addOpen, setAddOpen] = useState(false);
   return (
     <section>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Dispatch Orders</h4>
-        {boqTasks.length > 0 && addlTemplate && (
-          <Button size="sm" variant="outline" onClick={addAdditional} disabled={adding}>
-            {adding ? 'Adding…' : '+ ' + addlTemplate.label}
-          </Button>
-        )}
-      </div>
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Dispatch Orders</h4>
       {boqTasks.length === 0 ? (
         <p className="text-xs text-gray-400">Add a Material Delivery (or Additional DO) task to create a Dispatch Order.</p>
       ) : (
         <div className="flex flex-col gap-2">
           {boqTasks.map((t) => <DispatchOrderCard key={t.id} site={site} boqTask={t} />)}
+          <Button size="sm" variant="outline" className="self-start" onClick={() => setAddOpen(true)}>+ Additional DO</Button>
         </div>
+      )}
+      {addOpen && (
+        <AdditionalDoDialog site={site} template={addlTemplate} seq={addlCount + 1} onClose={() => setAddOpen(false)} />
       )}
     </section>
   );
@@ -229,5 +214,87 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
         </button>
       )}
     </div>
+  );
+}
+
+/**
+ * "+ Additional DO" pop-up: the admin picks items (by entering a quantity) and
+ * a warehouse. Creates a new Additional DO task, writes the quantities as
+ * "Modified by Admin", and creates its Dispatch Order — all in one go.
+ */
+function AdditionalDoDialog({ site, template, seq, onClose }: {
+  site: Site; template: TaskTemplate; seq: number; onClose: () => void;
+}) {
+  const { currentUser } = useAuthStore();
+  const { warehouses } = useWarehouses();
+  const { addSiteTask } = useSiteActions();
+  const { showToast } = useToast();
+  const items = useDeliveryItems().filter((it) => !it.archived);
+  const [qty, setQty] = useState<Record<string, string>>({});
+  const [warehouseId, setWarehouseId] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function create() {
+    if (!currentUser) return;
+    const picked = Object.entries(qty).filter(([, v]) => v.trim());
+    if (picked.length === 0) { showToast('Enter a quantity for at least one item', 'error'); return; }
+    const wh = warehouses.find((w) => w.id === warehouseId);
+    if (!wh) { showToast('Select a warehouse', 'error'); return; }
+    setSaving(true);
+    try {
+      // Same id / code addSiteTask gives the task.
+      const nn = String(seq).padStart(2, '0');
+      const safeKey = template.taskKey.split('/').join('_');
+      const taskId = `${site.id}_${safeKey}${seq > 1 ? `_${nn}` : ''}`;
+      const taskCode = `${site.siteCode}/${site.projectCode}/${template.taskKey.toUpperCase()}-${nn}`;
+      if (!(await addSiteTask(site, template, seq))) throw new Error('That Additional DO already exists — try again');
+      await saveDeliveryChecklist({ id: taskId, subtaskAnswers: {}, subtaskPhotos: {} },
+        Object.fromEntries(picked.map(([k, v]) => [answerKey(k, 'modified'), v.trim()])), {}, {});
+      await saveDispatchOrder({
+        site: { id: site.id, siteCode: site.siteCode, siteName: site.siteName, city: site.city, projectName: site.projectName },
+        task: { id: taskId, taskCode },
+        warehouse: { id: wh.id, name: wh.name },
+        siteRep: null,
+        additional: true,
+      }, currentUser.uid, true);
+      showToast('Additional DO created', 'success');
+      onClose();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not create', 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Dialog open onOpenChange={(o) => { if (!o && !saving) onClose(); }}>
+      <DialogContent className="max-w-lg" aria-describedby={undefined}>
+        <DialogHeader><DialogTitle>Additional DO</DialogTitle></DialogHeader>
+        <p className="text-xs text-gray-500">Enter a quantity for each item to order. Items left blank are not ordered.</p>
+        <div className="max-h-[50vh] overflow-y-auto rounded border border-gray-200"
+          onWheel={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()}>
+          {items.map((it, i) => (
+            <label key={it.key} className="flex items-center gap-2 border-b border-gray-100 px-2 py-1.5 text-sm last:border-0">
+              <span className="w-6 text-xs text-gray-400">{i + 1}.</span>
+              <span className="flex-1">{it.label}</span>
+              <input inputMode="decimal" className="h-8 w-20 rounded border border-gray-200 px-2 text-right text-sm"
+                value={qty[it.key] ?? ''} placeholder="Qty" disabled={saving}
+                onChange={(e) => setQty((q) => ({ ...q, [it.key]: e.target.value }))} />
+              <span className="w-8 text-xs text-gray-500">{it.unit}</span>
+            </label>
+          ))}
+        </div>
+        <Label className="text-xs">Warehouse *</Label>
+        <select className="h-9 rounded border border-gray-200 px-2 text-sm" value={warehouseId}
+          onChange={(e) => setWarehouseId(e.target.value)} disabled={saving}>
+          <option value="">Select warehouse</option>
+          {warehouses.filter((w) => !w.archived).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        </select>
+        <div className="flex justify-end gap-2">
+          <Button size="sm" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button size="sm" onClick={create} disabled={saving}>{saving ? 'Creating…' : 'Create DO'}</Button>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
