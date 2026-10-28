@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { MapPin, Truck, User as UserIcon } from 'lucide-react';
+import { MapPin, Trash2, Truck, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useAuthStore } from '@/store/authStore';
-import { useWarehouseDispatchOrders } from '@/hooks/useDispatchOrders';
+import { deleteDispatchOrder, useWarehouseDispatchOrders } from '@/hooks/useDispatchOrders';
 import { useSiteTasks } from '@/hooks/useSiteTasks';
 import { saveWarehouseCells } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
@@ -21,6 +21,7 @@ export function WarehouseDashboardPage() {
   const { currentUser } = useAuthStore();
   const { orders, loading, error } = useWarehouseDispatchOrders(currentUser?.warehouseId);
   const [openOrder, setOpenOrder] = useState<DispatchOrder | null>(null);
+  const { showToast } = useToast();
 
   if (!currentUser?.warehouseId) {
     return (
@@ -49,7 +50,7 @@ export function WarehouseDashboardPage() {
             <div key={o.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
               <Truck className="h-5 w-5 shrink-0 text-brand-blue" />
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-xs font-bold text-gray-900">{o.siteCode}</p>
+                <p className="font-mono text-xs font-bold text-gray-900">{o.taskCode ?? o.siteCode}{o.additional && <span className="ml-2 rounded bg-purple-100 px-1.5 font-sans text-purple-700">Additional DO</span>}</p>
                 <p className="font-semibold text-gray-900">{o.siteName}</p>
                 <p className="flex flex-wrap gap-x-3 text-xs text-gray-500">
                   {o.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{o.city}</span>}
@@ -58,6 +59,13 @@ export function WarehouseDashboardPage() {
                   <span>DO created {formatDate(o.createdAt)}</span>
                 </p>
               </div>
+              {/* TEMP: delete garbage DOs */}
+              <Button size="sm" variant="outline" title="Delete Dispatch Order" className="text-brand-red"
+                onClick={async () => {
+                  if (!window.confirm(`Delete this Dispatch Order (${o.taskCode ?? o.siteCode})?`)) return;
+                  try { await deleteDispatchOrder(o.id); showToast('Dispatch Order deleted', 'success'); }
+                  catch (err) { showToast(err instanceof Error ? err.message : 'Could not delete', 'error'); }
+                }}><Trash2 className="h-4 w-4" /></Button>
               <Button size="sm" onClick={() => setOpenOrder(o)} disabled={!o.taskId}>
                 {o.taskId ? 'Open BOQ checklist' : 'No checklist yet'}
               </Button>

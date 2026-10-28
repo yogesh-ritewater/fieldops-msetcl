@@ -497,7 +497,11 @@ service cloud.firestore {
                   || (isWarehouseUser() && myWarehouseId() != null
                       && resource.data.get('warehouseId', null) == myWarehouseId())
                   || (isAuthenticated() && resource.data.get('siteRepUid', null) == request.auth.uid);
-      allow create, delete: if isAdmin();
+      allow create: if isAdmin();
+      // TEMP (garbage clean-up): a warehouse may also delete its own warehouse's DOs.
+      allow delete: if isAdmin()
+                    || (isWarehouseUser() && myWarehouseId() != null
+                        && resource.data.get('warehouseId', null) == myWarehouseId());
       // Admin edits anything; the named Site Representative may only mark it
       // received (status + timestamps), once.
       allow update: if isAdmin()
