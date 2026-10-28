@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
-  collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, where,
+  collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, setDoc, updateDoc, where,
   type DocumentData,
 } from 'firebase/firestore';
 import { db } from '@/firebase/config';
@@ -25,6 +25,8 @@ function mapDispatchOrder(id: string, x: DocumentData): DispatchOrder {
     warehouseName: x['warehouseName'] ?? '',
     siteRepUid:    x['siteRepUid'] ?? null,
     siteRepName:   x['siteRepName'] ?? null,
+    status:        x['status'] === 'received' ? 'received' : 'open',
+    receivedAt:    x['receivedAt']?.toDate?.() ?? null,
     createdAt:     x['createdAt']?.toDate?.() ?? new Date(),
     createdBy:     x['createdBy'] ?? '',
     updatedAt:     x['updatedAt']?.toDate?.() ?? new Date(),
@@ -105,4 +107,31 @@ export async function saveDispatchOrder(input: DispatchOrderInput, uid: string, 
 /** Deletes the site's Dispatch Order. Admin-only (firestore.rules). Checklist data on the task is kept. */
 export async function deleteDispatchOrder(siteId: string): Promise<void> {
   await deleteDoc(doc(db, 'dispatchOrders', siteId));
+}
+
+/** The Site Representative's Dispatch Orders, live (query constrained to siteRepUid — rules-provable). */
+export function useSiteRepDispatchOrders(uid: string | null | undefined) {
+  const [result, setResult] = useState<{ key: string; orders: DispatchOrder[]; error: string | null } | null>(null);
+  useEffect(() => {
+    if (!uid) return;
+    return onSnapshot(
+      query(collection(db, 'dispatchOrders'), where('siteRepUid', '==', uid)),
+      (snap) => setResult({
+        key: uid,
+        orders: snap.docs.map((d) => mapDispatchOrder(d.id, d.data()))
+          .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()),
+        error: null,
+      }),
+      (err) => { console.error('[useSiteRepDispatchOrders]', err); setResult({ key: uid, orders: [], error: err.message }); },
+    );
+  }, [uid]);
+  const ready = !!uid && result?.key === uid;
+  return { orders: ready ? result.orders : [], loading: !!uid && !ready, error: ready ? result.error : null };
+}
+
+/** Site Representative confirms the delivery received (rules allow only these fields). */
+export async function submitDispatchReceived(siteId: string): Promise<void> {
+  await updateDoc(doc(db, 'dispatchOrders', siteId), {
+    status: 'received', receivedAt: serverTimestamp(), updatedAt: serverTimestamp(),
+  });
 }

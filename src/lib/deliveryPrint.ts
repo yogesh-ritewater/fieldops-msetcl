@@ -17,6 +17,9 @@ export interface DeliveryPrintInfo {
   taskCode: string;
   projectName?: string | null;
   city?: string | null;
+  /** Dispatching warehouse and receiving Site Representative, from the Dispatch Order. */
+  warehouseName?: string | null;
+  siteRepName?: string | null;
 }
 
 const esc = (v: string) =>
@@ -51,6 +54,8 @@ export function buildDeliveryPrintHtml(
     ['Task', info.taskCode],
     ...(info.projectName ? [['Project', info.projectName]] : []),
     ...(info.city ? [['Location', info.city]] : []),
+    ...(info.warehouseName ? [['Dispatched from', info.warehouseName]] : []),
+    ...(info.siteRepName ? [['Site Representative', info.siteRepName]] : []),
     ['Printed on', date],
   ].map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('');
 

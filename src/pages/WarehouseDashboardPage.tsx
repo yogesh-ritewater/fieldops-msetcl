@@ -125,6 +125,8 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
         taskCode: order.taskCode ?? '',
         projectName: order.projectName,
         city: order.city,
+        warehouseName: order.warehouseName,
+        siteRepName: order.siteRepName,
       }}
       footer={(
         <>

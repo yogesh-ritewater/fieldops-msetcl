@@ -165,6 +165,9 @@ export interface DispatchOrder {
   warehouseName: string;
   siteRepUid: string | null;
   siteRepName: string | null;
+  /** received once the Site Representative submits the received checklist. */
+  status: 'open' | 'received';
+  receivedAt: Date | null;
   createdAt: Date;
   createdBy: string;
   updatedAt: Date;

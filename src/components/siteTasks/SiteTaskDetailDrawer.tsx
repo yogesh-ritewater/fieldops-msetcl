@@ -40,6 +40,7 @@ import { ClipboardList } from 'lucide-react';
 import { useProjectStore } from '@/store/projectStore';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
+import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
   getDeliveryItems, completedRows, deliveryChecklistEnabled, isDeliveryKey,
@@ -125,6 +126,7 @@ export function SiteTaskDetailDrawer({
   const [boqAnswers, setBoqAnswers] = useState<Record<string, string>>({});
   const [boqPhotos,  setBoqPhotos]  = useState<Record<string, string[]>>({});
   const [boqSaving,  setBoqSaving]  = useState(false);
+  const { order: dispatchOrder } = useSiteDispatchOrder(hasBoqChecklist ? task?.siteId : null);
   const boqSurvey = useSiteSurveyBoq(
     task?.siteId ?? '',
     currentUser ? { uid: currentUser.uid, role: currentUser.role } : null,
@@ -856,6 +858,8 @@ export function SiteTaskDetailDrawer({
               taskCode: task.taskCode,
               projectName: task.projectName ?? null,
               city: task.city ?? null,
+              warehouseName: dispatchOrder?.warehouseName ?? null,
+              siteRepName: dispatchOrder?.siteRepName ?? null,
             }}
             footer={isReadOnly ? undefined : (
               <>
