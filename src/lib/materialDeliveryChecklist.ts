@@ -17,7 +17,7 @@ export type SerialRule = 'required' | 'optional' | 'none';
 export interface DeliveryItem {
   key:   string;
   label: string;
-  unit:  'No.' | 'Mtr.';
+  unit:  'No.' | 'Mtr.' | 'Roll';
   /** Survey BOQ itemKey the dispatched quantity is read from. */
   boqKey?: string;
   /** Fixed dispatched quantity, for items the survey BOQ does not carry. */

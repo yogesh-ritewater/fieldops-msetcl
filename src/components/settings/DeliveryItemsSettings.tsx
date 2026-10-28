@@ -82,7 +82,7 @@ export function DeliveryItemsSettings() {
               onChange={(e) => update(i, { label: e.target.value })} />
             <select className={`${input} col-span-4 sm:col-span-1`} value={it.unit}
               onChange={(e) => update(i, { unit: e.target.value as DeliveryItem['unit'] })}>
-              <option>No.</option><option>Mtr.</option>
+              <option>No.</option><option>Mtr.</option><option>Roll</option>
             </select>
             <select className={`${input} col-span-8 sm:col-span-3`} value={it.boqKey ?? '__fixed'}
               onChange={(e) => update(i, e.target.value === '__fixed'
@@ -128,7 +128,7 @@ export function DeliveryItemsSettings() {
               </label>
               <label className="flex flex-col gap-1 text-xs text-gray-600">Unit
                 <select className={input} value={newItem.unit} onChange={(e) => setNewItem({ ...newItem, unit: e.target.value as DeliveryItem['unit'] })}>
-                  <option>No.</option><option>Mtr.</option>
+                  <option>No.</option><option>Mtr.</option><option>Roll</option>
                 </select>
               </label>
               <label className="flex flex-col gap-1 text-xs text-gray-600">Quantity from
