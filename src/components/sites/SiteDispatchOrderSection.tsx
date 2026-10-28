@@ -51,7 +51,7 @@ export function SiteDispatchOrderSection({
         <p className="text-xs text-gray-400">Add a Material Delivery (or Additional DO) task to create a Dispatch Order.</p>
       ) : (
         <div className="flex flex-col gap-2">
-          {boqTasks.map((t) => <DispatchOrderCard key={t.id} site={site} boqTask={t} />)}
+          {[...boqTasks].sort((a, b) => Number(!isMaterialDeliveryTask(a)) - Number(!isMaterialDeliveryTask(b))).map((t) => <DispatchOrderCard key={t.id} site={site} boqTask={t} />)}
           <Button size="sm" variant="outline" className="self-start" onClick={() => setAddOpen(true)}>+ Additional DO</Button>
         </div>
       )}
@@ -131,6 +131,8 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
     }
   }
 
+  // An Additional DO only shows once its DO exists (it is created from the pop-up).
+  if (!isMaterialDeliveryTask(boqTask) && !order) return null;
   return (
     <div>
       <p className="mb-1 text-xs font-medium text-gray-600">{boqTask.taskLabel} <span className="font-mono text-gray-400">{boqTask.taskCode}</span></p>
