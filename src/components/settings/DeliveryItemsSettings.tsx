@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { doc, setDoc } from 'firebase/firestore';
-import { ArrowDown, ArrowUp, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { db } from '@/firebase/config';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -31,11 +32,22 @@ export function DeliveryItemsSettings() {
     next.splice(i + by, 0, x);
     setDraft(next);
   };
+  // New item is filled in a pop-up, then added to the list (saved with Save).
+  const [newItem, setNewItem] = useState<DeliveryItem | null>(null);
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
   function add() {
     const free = SPARE_ITEM_KEYS.find((k) => !items.some((it) => it.key === k));
     if (!free) { showToast('Item limit reached (32 added items)', 'error'); return; }
-    setDraft([...items, { key: free, label: '', unit: 'No.', fixedQty: '', serial: 'none' }]);
+    setNewItem({ key: free, label: '', unit: 'No.', fixedQty: '', serial: 'none' });
   }
+  function confirmAdd() {
+    if (!newItem?.label.trim()) { showToast('Enter the item name', 'error'); return; }
+    setDraft([...items, { ...newItem, label: newItem.label.trim() }]);
+    setNewItem(null);
+  }
+  // Removing an item only drops it from the list; values already filled on
+  // sites stay on those tasks (hidden), so nothing is lost.
+  const remove = (key: string) => { setDraft(items.filter((it) => it.key !== key)); setConfirmDel(null); };
   async function save() {
     if (items.some((it) => !it.label.trim())) { showToast('Every item needs a name', 'error'); return; }
     setSaving(true);
@@ -90,6 +102,11 @@ export function DeliveryItemsSettings() {
               <option value="none">No serial</option>
             </select>
             <div className="col-span-12 flex justify-end gap-1 sm:col-span-1">
+              {confirmDel === it.key ? (
+                <button type="button" onClick={() => remove(it.key)} className="rounded bg-brand-red px-1.5 text-xs text-white">Delete?</button>
+              ) : (
+                <button type="button" title="Delete" onClick={() => setConfirmDel(it.key)} className="rounded p-1 text-gray-400 hover:bg-red-50 hover:text-brand-red"><Trash2 className="h-4 w-4" /></button>
+              )}
               <button type="button" disabled={i === 0} onClick={() => move(i, -1)} className="rounded p-1 text-gray-400 hover:bg-gray-100 disabled:opacity-30"><ArrowUp className="h-4 w-4" /></button>
               <button type="button" disabled={i === items.length - 1} onClick={() => move(i, 1)} className="rounded p-1 text-gray-400 hover:bg-gray-100 disabled:opacity-30"><ArrowDown className="h-4 w-4" /></button>
             </div>
@@ -100,6 +117,45 @@ export function DeliveryItemsSettings() {
           </div>
         ))}
       </div>
+
+      <Dialog open={!!newItem} onOpenChange={(o) => { if (!o) setNewItem(null); }}>
+        <DialogContent className="max-w-sm" aria-describedby={undefined}>
+          <DialogHeader><DialogTitle>Add BOQ item</DialogTitle></DialogHeader>
+          {newItem && (
+            <div className="flex flex-col gap-3">
+              <label className="flex flex-col gap-1 text-xs text-gray-600">Item name *
+                <input className={input} value={newItem.label} autoFocus onChange={(e) => setNewItem({ ...newItem, label: e.target.value })} />
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-gray-600">Unit
+                <select className={input} value={newItem.unit} onChange={(e) => setNewItem({ ...newItem, unit: e.target.value as DeliveryItem['unit'] })}>
+                  <option>No.</option><option>Mtr.</option>
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-xs text-gray-600">Quantity from
+                <select className={input} value={newItem.boqKey ?? '__fixed'} onChange={(e) => setNewItem(e.target.value === '__fixed'
+                  ? { ...newItem, boqKey: undefined, fixedQty: '' } : { ...newItem, boqKey: e.target.value, fixedQty: undefined })}>
+                  <option value="__fixed">Fixed quantity</option>
+                  {SUPPLY_BOQ_MASTER.map((b) => <option key={b.itemKey} value={b.itemKey}>Survey: {b.item}</option>)}
+                </select>
+              </label>
+              {!newItem.boqKey && (
+                <label className="flex flex-col gap-1 text-xs text-gray-600">Fixed quantity
+                  <input className={input} value={newItem.fixedQty ?? ''} onChange={(e) => setNewItem({ ...newItem, fixedQty: e.target.value })} />
+                </label>
+              )}
+              <label className="flex flex-col gap-1 text-xs text-gray-600">Serial No.
+                <select className={input} value={newItem.serial} onChange={(e) => setNewItem({ ...newItem, serial: e.target.value as DeliveryItem['serial'] })}>
+                  <option value="required">Required</option><option value="optional">Optional</option><option value="none">Not required</option>
+                </select>
+              </label>
+              <div className="flex justify-end gap-2">
+                <Button size="sm" variant="outline" onClick={() => setNewItem(null)}>Cancel</Button>
+                <Button size="sm" onClick={confirmAdd}>Add</Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {draft && (
         <div className="mt-3 flex justify-end gap-2">
