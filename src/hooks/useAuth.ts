@@ -68,6 +68,8 @@ export function useAuth() {
           deletedAt: data['deletedAt'] ?? null,
           photoURL:  data['photoURL'] ?? firebaseUser.photoURL ?? undefined,
           createdBy: data['createdBy'] ?? undefined,
+          warehouseId:   data['warehouseId'] ?? null,
+          warehouseName: data['warehouseName'] ?? null,
         };
 
         setCurrentUser(appUser);

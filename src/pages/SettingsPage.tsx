@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { Vendor } from '@/types';
 import { FeatureSwitches } from '@/components/settings/FeatureSwitches';
+import { WarehousesSettings } from '@/components/settings/WarehousesSettings';
 
 // ─── Vendor row ───────────────────────────────────────────────────────────────
 
@@ -230,6 +231,9 @@ export function SettingsPage() {
 
       {/* ── Vendors ── */}
       <div className="mb-5"><FeatureSwitches /></div>
+
+      {/* ── Warehouses ── */}
+      <div className="mb-5"><WarehousesSettings /></div>
 
       <section className="rounded-xl border border-gray-200 bg-white p-4">
         <div className="mb-3 flex flex-wrap items-start justify-between gap-3">

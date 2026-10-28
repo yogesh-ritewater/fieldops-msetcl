@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { useUserActions, countOrphanedWork } from '@/hooks/useUserActions';
+import { useWarehouses } from '@/hooks/useWarehouses';
 import { useAuthStore } from '@/store/authStore';
 import { useUserStore } from '@/store/userStore';
 import { useVendorStore } from '@/store/vendorStore';
@@ -30,10 +31,12 @@ const ROLE_LABELS: Record<UserRole, string> = {
   approver: 'Approver',
   viewer:   'Viewer (read-only)',
   admin:    'Admin',
+  warehouse: 'Warehouse',
+  site_rep:  'Site Representative',
 };
 
 // Select order mirrors CreateUserModal.
-const ROLE_ORDER: UserRole[] = ['field', 'approver', 'viewer', 'admin'];
+const ROLE_ORDER: UserRole[] = ['field', 'approver', 'viewer', 'admin', 'warehouse', 'site_rep'];
 
 interface EditUserModalProps {
   user:    User | null;
@@ -41,7 +44,9 @@ interface EditUserModalProps {
 }
 
 export function EditUserModal({ user, onClose }: EditUserModalProps) {
-  const { updateUserName, changeUserRole, setUserVendor } = useUserActions();
+  const { updateUserName, changeUserRole, setUserVendor, setUserWarehouse } = useUserActions();
+  const { warehouses } = useWarehouses();
+  const [warehouseId, setWarehouseId] = useState('');
   const { currentUser } = useAuthStore();
   const { users }       = useUserStore();
   const { vendors }     = useVendorStore();
@@ -107,12 +112,20 @@ export function EditUserModal({ user, onClose }: EditUserModalProps) {
     : null;
   const vendorChanged = !!user && (nextVendor?.id ?? null) !== (user.vendorId ?? null);
 
+  // Warehouse users belong to one warehouse; any other role carries none.
+  const showWarehouse = role === 'warehouse';
+  const warehouseOptions = warehouses.filter((w) => !w.archived || w.id === user?.warehouseId);
+  const chosenWarehouse = warehouseOptions.find((w) => w.id === warehouseId) ?? null;
+  const nextWarehouse = showWarehouse && chosenWarehouse ? { id: chosenWarehouse.id, name: chosenWarehouse.name } : null;
+  const warehouseChanged = !!user && (nextWarehouse?.id ?? null) !== (user.warehouseId ?? null);
+
   // Sync inputs when the user prop changes
   useEffect(() => {
     if (user) {
       setName(user.name);
       setRole(user.role);
       setVendorId(user.vendorId ?? '');
+      setWarehouseId(user.warehouseId ?? '');
       setNameError('');
       setRoleError('');
       setOrphanWarning(null);
@@ -138,6 +151,7 @@ export function EditUserModal({ user, onClose }: EditUserModalProps) {
       try {
         if (name.trim() !== user.name) await updateUserName(user.id, name);
         if (vendorChanged) await setUserVendor(user.id, nextVendor);
+        if (warehouseChanged) await setUserWarehouse(user.id, nextWarehouse);
         closeAndReset();
       } catch {
         // Error toast already shown by useUserActions
@@ -205,6 +219,7 @@ export function EditUserModal({ user, onClose }: EditUserModalProps) {
       // Silent: moving off `field` clears the vendor as a consequence of the
       // role change, which is not a separate edit worth its own toast.
       if (vendorChanged) await setUserVendor(user.id, nextVendor, true);
+      if (warehouseChanged) await setUserWarehouse(user.id, nextWarehouse, true);
       closeAndReset();
     } catch {
       // Error toast already shown by useUserActions
@@ -309,6 +324,31 @@ export function EditUserModal({ user, onClose }: EditUserModalProps) {
                   <SelectContent>
                     {vendorOptions.map((v) => (
                       <SelectItem key={v.id} value={v.id}>{v.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              )}
+            </div>
+          )}
+
+          {/* Warehouse — warehouse role only. */}
+          {showWarehouse && (
+            <div className="flex flex-col gap-1.5">
+              <Label htmlFor="edit-warehouse">Warehouse</Label>
+              {warehouseOptions.length === 0 ? (
+                <p className="rounded-lg border border-dashed border-gray-200 px-3 py-2 text-xs text-gray-400">
+                  No warehouses yet — add one under Settings → Warehouses.
+                </p>
+              ) : (
+                <Select value={warehouseId} onValueChange={setWarehouseId}>
+                  <SelectTrigger id="edit-warehouse" disabled={busy}>
+                    <SelectValue placeholder="Select a warehouse" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {warehouseOptions.map((w) => (
+                      <SelectItem key={w.id} value={w.id}>
+                        {w.name}{w.city ? ` — ${w.city}` : ''}{w.archived ? ' (archived)' : ''}
+                      </SelectItem>
                     ))}
                   </SelectContent>
                 </Select>

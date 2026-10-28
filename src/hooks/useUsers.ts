@@ -43,6 +43,8 @@ export function useUsers() {
             organization:       data['organization']       ?? null,
             vendorId:           data['vendorId']           ?? null,
             vendorName:         data['vendorName']         ?? null,
+            warehouseId:        data['warehouseId']        ?? null,
+            warehouseName:      data['warehouseName']      ?? null,
           };
         });
         setUsers(users);

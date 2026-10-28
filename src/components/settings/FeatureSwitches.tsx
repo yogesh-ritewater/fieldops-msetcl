@@ -61,7 +61,7 @@ export function FeatureSwitches() {
               )}
             >
               <span className={cn(
-                'absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform',
+                'absolute left-0 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform',
                 flags[key] ? 'translate-x-5' : 'translate-x-0.5',
               )} />
             </button>

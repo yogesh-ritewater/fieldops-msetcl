@@ -5,7 +5,12 @@
  * firestore.rules (viewers are admitted to `get`/`list`/`read` only, never to
  * a single write branch), with the UI simply not rendering the controls.
  */
-export type UserRole = 'admin' | 'approver' | 'field' | 'viewer';
+/**
+ * 'warehouse' — staff at one dispatch warehouse; sees the Dispatch Orders
+ *               assigned to that warehouse and fills Warehouse Quantity + Remarks.
+ * 'site_rep'  — Site Representative, named on a Dispatch Order (dashboard to come).
+ */
+export type UserRole = 'admin' | 'approver' | 'field' | 'viewer' | 'warehouse' | 'site_rep';
 
 /** Firestore user document — used by the Team Management feature. */
 export interface User {
@@ -51,6 +56,9 @@ export interface User {
    * of the vendor document.
    */
   vendorName?: string | null;
+  /** Warehouse role only — the warehouse this account works for (name denormalised). */
+  warehouseId?: string | null;
+  warehouseName?: string | null;
 }
 
 export interface AppUser {
@@ -66,6 +74,9 @@ export interface AppUser {
   deletedAt?: Date | null;
   photoURL?: string;
   engineerCode?: string;
+  /** Warehouse role only — the one warehouse this account works for. */
+  warehouseId?: string | null;
+  warehouseName?: string | null;
 }
 
 export interface AppConfig {
@@ -120,6 +131,44 @@ export interface AppConfig {
 
 /** Document id of the built-in in-house vendor. Fixed, so it can never be duplicated. */
 export const IN_HOUSE_VENDOR_ID = 'in-house';
+
+/** A dispatch warehouse — any number, anywhere (inside or outside Maharashtra). */
+export interface Warehouse {
+  id: string;
+  name: string;
+  /** Short code for lists and exports, e.g. "PUN-01". */
+  code: string | null;
+  city: string | null;
+  state: string | null;
+  address: string | null;
+  archived: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+/**
+ * Dispatch Order — one per site (document id = siteId). Created by an admin
+ * on the site; names the warehouse that dispatches the BOQ material and the
+ * Site Representative who receives it. `taskId` is the site task holding the
+ * BOQ checklist (the Material Delivery task).
+ */
+export interface DispatchOrder {
+  id: string;
+  siteId: string;
+  siteCode: string;
+  siteName: string;
+  city: string | null;
+  projectName: string | null;
+  taskId: string | null;
+  taskCode: string | null;
+  warehouseId: string;
+  warehouseName: string;
+  siteRepUid: string | null;
+  siteRepName: string | null;
+  createdAt: Date;
+  createdBy: string;
+  updatedAt: Date;
+}
 
 export interface Vendor {
   id: string;

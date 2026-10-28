@@ -54,3 +54,28 @@ export async function saveDeliveryChecklist(
   );
   return writes.length / 2;
 }
+
+/**
+ * Warehouse user's save: ONLY the Warehouse Quantity and Remarks cells that
+ * changed — the exact fields firestore.rules let a warehouse user write on its
+ * Dispatch Order's task. Nothing else (no photos, no survey snapshot).
+ */
+export async function saveWarehouseCells(
+  task: Pick<SiteTask, 'id' | 'subtaskAnswers'>,
+  answers: Record<string, string>,
+): Promise<number> {
+  const stored = task.subtaskAnswers ?? {};
+  const writes: unknown[] = [];
+  for (const item of DELIVERY_ITEMS) {
+    for (const field of ['warehouse', 'remarks'] as const) {
+      const k = answerKey(item.key, field);
+      const v = (answers[k] ?? '').trim();
+      if (v === (stored[k]?.value ?? '')) continue;
+      writes.push(new FieldPath('subtaskAnswers', k), v ? { value: v, type: 'text' } : deleteField());
+    }
+  }
+  if (writes.length === 0) return 0;
+  const [first, firstValue, ...rest] = writes;
+  await updateDoc(doc(db, 'siteTasks', task.id), first as FieldPath, firstValue, ...rest, 'updatedAt', serverTimestamp());
+  return writes.length / 2;
+}

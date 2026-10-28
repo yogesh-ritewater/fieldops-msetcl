@@ -21,6 +21,7 @@ import { AdminSurveyOversightPage } from '@/pages/AdminSurveyOversightPage';
 import { SubstationLifecyclePage } from '@/pages/SubstationLifecyclePage';
 import { SiteLifecycleDetailPage } from '@/pages/SiteLifecycleDetailPage';
 import { MyReviewHistoryPage } from '@/pages/MyReviewHistoryPage';
+import { WarehouseDashboardPage } from '@/pages/WarehouseDashboardPage';
 import type { UserRole } from '@/types';
 
 // Initialises the Firebase auth listener at the app root
@@ -60,6 +61,22 @@ function ProtectedRoute({ requireAdmin = false, allowRoles, children }: Protecte
   }
 
   return <>{children}</>;
+}
+
+// Warehouse and Site Representative accounts have their own home: the
+// field/approver dashboard runs queries those roles have no data for.
+function DashboardRoute() {
+  const { currentUser } = useAuthStore();
+  if (currentUser?.role === 'warehouse') return <Navigate to="/warehouse" replace />;
+  if (currentUser?.role === 'site_rep') {
+    return (
+      <div className="mx-auto max-w-2xl py-16 text-center">
+        <p className="text-lg font-semibold text-gray-900">Welcome, {currentUser.name}</p>
+        <p className="mt-1 text-sm text-gray-500">The Site Representative dashboard is coming soon.</p>
+      </div>
+    );
+  }
+  return <DashboardPage />;
 }
 
 function CatchAll() {
@@ -115,7 +132,16 @@ export default function App() {
               </ProtectedRoute>
             }
           >
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/dashboard" element={<DashboardRoute />} />
+            {/* Warehouse staff — their warehouse's Dispatch Orders. */}
+            <Route
+              path="/warehouse"
+              element={
+                <ProtectedRoute allowRoles={['warehouse']}>
+                  <WarehouseDashboardPage />
+                </ProtectedRoute>
+              }
+            />
             <Route path="/tasks"     element={<TasksPage />} />
 
             {/* Approver + admin */}

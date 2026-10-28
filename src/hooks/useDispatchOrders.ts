@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react';
+import {
+  collection, doc, onSnapshot, query, serverTimestamp, setDoc, where,
+  type DocumentData,
+} from 'firebase/firestore';
+import { db } from '@/firebase/config';
+import type { DispatchOrder } from '@/types';
+
+/**
+ * Dispatch Orders — one per site, document id = siteId (firestore.rules look
+ * the DO up by the task's siteId to authorise a warehouse user's writes).
+ */
+
+function mapDispatchOrder(id: string, x: DocumentData): DispatchOrder {
+  return {
+    id,
+    siteId:        x['siteId'] ?? id,
+    siteCode:      x['siteCode'] ?? '',
+    siteName:      x['siteName'] ?? '',
+    city:          x['city'] ?? null,
+    projectName:   x['projectName'] ?? null,
+    taskId:        x['taskId'] ?? null,
+    taskCode:      x['taskCode'] ?? null,
+    warehouseId:   x['warehouseId'] ?? '',
+    warehouseName: x['warehouseName'] ?? '',
+    siteRepUid:    x['siteRepUid'] ?? null,
+    siteRepName:   x['siteRepName'] ?? null,
+    createdAt:     x['createdAt']?.toDate?.() ?? new Date(),
+    createdBy:     x['createdBy'] ?? '',
+    updatedAt:     x['updatedAt']?.toDate?.() ?? new Date(),
+  };
+}
+
+/** The site's Dispatch Order, live (null when none yet). Admin/viewer screens. */
+export function useSiteDispatchOrder(siteId: string | null | undefined) {
+  const [result, setResult] = useState<{ siteId: string; order: DispatchOrder | null } | null>(null);
+  useEffect(() => {
+    if (!siteId) return;
+    return onSnapshot(
+      doc(db, 'dispatchOrders', siteId),
+      (snap) => setResult({ siteId, order: snap.exists() ? mapDispatchOrder(snap.id, snap.data()) : null }),
+      (err) => { console.error('[useSiteDispatchOrder] listener error:', err); setResult({ siteId, order: null }); },
+    );
+  }, [siteId]);
+  const ready = !!siteId && result?.siteId === siteId;
+  return { order: ready ? result.order : null, loading: !!siteId && !ready };
+}
+
+/**
+ * A warehouse's Dispatch Orders, live. The query is constrained to the user's
+ * own warehouseId — the shape firestore.rules can authorise for a warehouse user.
+ */
+export function useWarehouseDispatchOrders(warehouseId: string | null | undefined) {
+  const [result, setResult] = useState<{ key: string; orders: DispatchOrder[]; error: string | null } | null>(null);
+  useEffect(() => {
+    if (!warehouseId) return;
+    return onSnapshot(
+      query(collection(db, 'dispatchOrders'), where('warehouseId', '==', warehouseId)),
+      (snap) => setResult({
+        key: warehouseId,
+        orders: snap.docs.map((d) => mapDispatchOrder(d.id, d.data()))
+          .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()),
+        error: null,
+      }),
+      (err) => {
+        console.error('[useWarehouseDispatchOrders] listener error:', err);
+        setResult({ key: warehouseId, orders: [], error: err.message });
+      },
+    );
+  }, [warehouseId]);
+  const ready = !!warehouseId && result?.key === warehouseId;
+  return {
+    orders: ready ? result.orders : [],
+    loading: !!warehouseId && !ready,
+    error: ready ? result.error : null,
+  };
+}
+
+export interface DispatchOrderInput {
+  site: { id: string; siteCode: string; siteName: string; city?: string | null; projectName?: string | null };
+  task: { id: string; taskCode: string } | null;
+  warehouse: { id: string; name: string };
+  siteRep: { uid: string; name: string } | null;
+}
+
+/** Creates or updates the site's Dispatch Order. Admin-only (firestore.rules). */
+export async function saveDispatchOrder(input: DispatchOrderInput, uid: string, isNew: boolean): Promise<void> {
+  await setDoc(doc(db, 'dispatchOrders', input.site.id), {
+    siteId:        input.site.id,
+    siteCode:      input.site.siteCode,
+    siteName:      input.site.siteName,
+    city:          input.site.city ?? null,
+    projectName:   input.site.projectName ?? null,
+    taskId:        input.task?.id ?? null,
+    taskCode:      input.task?.taskCode ?? null,
+    warehouseId:   input.warehouse.id,
+    warehouseName: input.warehouse.name,
+    siteRepUid:    input.siteRep?.uid ?? null,
+    siteRepName:   input.siteRep?.name ?? null,
+    updatedAt:     serverTimestamp(),
+    ...(isNew ? { createdAt: serverTimestamp(), createdBy: uid } : {}),
+  }, { merge: true });
+}

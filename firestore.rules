@@ -33,6 +33,57 @@ service cloud.firestore {
           .data.role == 'viewer';
     }
 
+    // ── Warehouse users ──────────────────────────────────────────────────────────
+    //
+    // A 'warehouse' account belongs to one warehouse (users/{uid}.warehouseId).
+    // It reads the Dispatch Orders of that warehouse and may write ONLY the
+    // Warehouse Quantity and Remarks cells of the BOQ checklist on each DO's
+    // task — see isWarehouseCellWrite. exists() first keeps these total for a
+    // session with no user document (false, not an error).
+    function isWarehouseUser() {
+      return isAuthenticated() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'warehouse';
+    }
+
+    function myWarehouseId() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('warehouseId', null);
+    }
+
+    // The checklist cells a warehouse user may write: Warehouse Quantity and
+    // Remarks for each of the 18 BOQ items. Must match DELIVERY_ITEMS in
+    // src/lib/materialDeliveryChecklist.ts (answerKey(item, 'warehouse' | 'remarks')).
+    function warehouseCellKeys() {
+      return [
+        'dl:rtu:warehouse', 'dl:rtu:remarks', 'dl:router:warehouse', 'dl:router:remarks',
+        'dl:gpsClock:warehouse', 'dl:gpsClock:remarks', 'dl:switch10:warehouse', 'dl:switch10:remarks',
+        'dl:switch16:warehouse', 'dl:switch16:remarks', 'dl:networkPanel:warehouse', 'dl:networkPanel:remarks',
+        'dl:licence:warehouse', 'dl:licence:remarks', 'dl:frtu:warehouse', 'dl:frtu:remarks',
+        'dl:mfm:warehouse', 'dl:mfm:remarks', 'dl:cmr:warehouse', 'dl:cmr:remarks',
+        'dl:tpt:warehouse', 'dl:tpt:remarks', 'dl:cat6:warehouse', 'dl:cat6:remarks',
+        'dl:powerCable:warehouse', 'dl:powerCable:remarks', 'dl:cableTie:warehouse', 'dl:cableTie:remarks',
+        'dl:cableRed:warehouse', 'dl:cableRed:remarks', 'dl:cableYellow:warehouse', 'dl:cableYellow:remarks',
+        'dl:cableBlue:warehouse', 'dl:cableBlue:remarks', 'dl:cableBlack:warehouse', 'dl:cableBlack:remarks'
+      ];
+    }
+
+    // A warehouse user's write to a site task: only when the site's Dispatch
+    // Order (dispatchOrders/{siteId}) is from THEIR warehouse and points at
+    // THIS task, and the write touches nothing but those checklist cells.
+    function isWarehouseCellWrite(taskId) {
+      let order = /databases/$(database)/documents/dispatchOrders/$(resource.data.siteId);
+      return isWarehouseUser()
+        && myWarehouseId() != null
+        && exists(order)
+        && get(order).data.warehouseId == myWarehouseId()
+        && get(order).data.get('taskId', null) == taskId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subtaskAnswers', 'updatedAt'])
+        && request.resource.data.get('subtaskAnswers', {})
+             .diff(resource.data.get('subtaskAnswers', {}))
+             .affectedKeys()
+             .hasOnly(warehouseCellKeys());
+    }
+
     // ── Approval-chain write integrity ─────────────────────────────────────────
     //
     // The approver branch's hasOnly([...]) fence says WHICH fields may change.
@@ -328,6 +379,31 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // ── Warehouses ─────────────────────────────────────────────────────────────
+    //
+    // Dispatch warehouses (Settings → Warehouses). Read by every signed-in
+    // role (user forms, Dispatch Orders, the warehouse user's own header);
+    // curated by admins only.
+    match /warehouses/{warehouseId} {
+      allow read: if isAuthenticated();
+      allow create, update, delete: if isAdmin();
+    }
+
+    // ── Dispatch Orders ──────────────────────────────────────────────────────────
+    //
+    // One per site (document id = siteId): which warehouse dispatches the BOQ
+    // material and which Site Representative receives it. Admins write; admins
+    // and viewers read all; a warehouse user reads its own warehouse's orders
+    // (list queries must filter warehouseId == their warehouse); the named Site
+    // Representative reads theirs. .get(..., null) keeps each test total.
+    match /dispatchOrders/{siteId} {
+      allow read: if isAdmin() || isViewer()
+                  || (isWarehouseUser() && myWarehouseId() != null
+                      && resource.data.get('warehouseId', null) == myWarehouseId())
+                  || (isAuthenticated() && resource.data.get('siteRepUid', null) == request.auth.uid);
+      allow create, update, delete: if isAdmin();
+    }
+
     // ── Vendors ────────────────────────────────────────────────────────────────
     //
     // The contracting organisations field engineers belong to, kept so
@@ -454,7 +530,10 @@ service cloud.firestore {
                                'reviewedByName',
                                'reviewedAt',
                                'updatedAt',
-                             ]));
+                             ]))
+                     // Warehouse branch — Warehouse Quantity + Remarks cells of
+                     // the BOQ checklist only, on its own Dispatch Order's task.
+                     || isWarehouseCellWrite(taskId);
       allow delete: if isAdmin();
 
       // Immutable submission/review snapshots — written by submitSiteTaskUpdate

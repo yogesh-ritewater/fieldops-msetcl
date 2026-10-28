@@ -119,6 +119,8 @@ export function useUserActions() {
      * null for every other role, mirroring `organization` above.
      */
     vendor?: { id: string; name: string } | null,
+    /** Warehouse the account works for — 'warehouse' role only, null otherwise. */
+    warehouse?: { id: string; name: string } | null,
   ): Promise<void> {
     // Random temp password — user will never know or use it.
     // They set their real password via the reset-email link.
@@ -172,6 +174,9 @@ export function useUserActions() {
         // field session — which runs no vendors listener — can still show it.
         vendorId:          role === 'field' ? (vendor?.id   ?? null) : null,
         vendorName:        role === 'field' ? (vendor?.name ?? null) : null,
+        // Only warehouse users carry a warehouse; name denormalised for display.
+        warehouseId:       role === 'warehouse' ? (warehouse?.id   ?? null) : null,
+        warehouseName:     role === 'warehouse' ? (warehouse?.name ?? null) : null,
         createdAt:         serverTimestamp(),
         createdBy:         currentUser?.uid ?? '',
         fcmToken:          null,
@@ -234,6 +239,26 @@ export function useUserActions() {
     } catch (err) {
       console.error('[setUserVendor] failed:', err);
       showToast('Failed to update vendor. Try again.', 'error');
+      throw err;
+    }
+  }
+
+  /** Sets (or clears) the warehouse a Warehouse user works for. Admin-only (rules). */
+  async function setUserWarehouse(
+    userId: string,
+    warehouse: { id: string; name: string } | null,
+    silent = false,
+  ): Promise<void> {
+    try {
+      await updateDoc(doc(db, 'users', userId), {
+        warehouseId:   warehouse?.id   ?? null,
+        warehouseName: warehouse?.name ?? null,
+        updatedAt:     serverTimestamp(),
+      });
+      if (!silent) showToast(warehouse ? 'Warehouse updated' : 'Warehouse cleared', 'success');
+    } catch (err) {
+      console.error('[setUserWarehouse] failed:', err);
+      showToast('Failed to update warehouse. Try again.', 'error');
       throw err;
     }
   }
@@ -348,5 +373,5 @@ export function useUserActions() {
     showToast('Role updated', 'success');
   }
 
-  return { createUser, updateUserName, setUserActive, changeUserRole, setUserVendor };
+  return { createUser, updateUserName, setUserActive, changeUserRole, setUserVendor, setUserWarehouse };
 }

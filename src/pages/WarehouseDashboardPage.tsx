@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { MapPin, Truck, User as UserIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/toast';
+import { useAuthStore } from '@/store/authStore';
+import { useWarehouseDispatchOrders } from '@/hooks/useDispatchOrders';
+import { useSiteTasks } from '@/hooks/useSiteTasks';
+import { saveWarehouseCells } from '@/hooks/useDeliveryChecklistSave';
+import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
+import { DELIVERY_ITEMS, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
+import { formatDate } from '@/lib/taskUtils';
+import type { DispatchOrder } from '@/types';
+
+/**
+ * Warehouse dashboard — the Dispatch Orders assigned to this user's warehouse.
+ * Each opens the site's BOQ checklist, where the warehouse fills Warehouse
+ * Quantity and Remarks only; every other column is read-only.
+ */
+export function WarehouseDashboardPage() {
+  const { currentUser } = useAuthStore();
+  const { orders, loading, error } = useWarehouseDispatchOrders(currentUser?.warehouseId);
+  const [openOrder, setOpenOrder] = useState<DispatchOrder | null>(null);
+
+  if (!currentUser?.warehouseId) {
+    return (
+      <div className="mx-auto max-w-2xl py-16 text-center text-sm text-gray-500">
+        Your account is not linked to a warehouse yet. Ask an admin to set it in Engineers → Edit User.
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-4 pb-24">
+      <div>
+        <h2 className="text-xl font-bold text-gray-900">Dispatch Orders</h2>
+        <p className="text-sm text-gray-500">{currentUser.warehouseName ?? 'Your warehouse'} — sites assigned to dispatch from here</p>
+      </div>
+
+      {error && <p className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">Could not load Dispatch Orders: {error}</p>}
+
+      {loading ? (
+        <p className="py-16 text-center text-sm text-gray-400">Loading…</p>
+      ) : orders.length === 0 ? (
+        <p className="py-16 text-center text-sm text-gray-400">No Dispatch Orders assigned to your warehouse yet.</p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {orders.map((o) => (
+            <div key={o.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
+              <Truck className="h-5 w-5 shrink-0 text-brand-blue" />
+              <div className="min-w-0 flex-1">
+                <p className="font-mono text-xs font-bold text-gray-900">{o.siteCode}</p>
+                <p className="font-semibold text-gray-900">{o.siteName}</p>
+                <p className="flex flex-wrap gap-x-3 text-xs text-gray-500">
+                  {o.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{o.city}</span>}
+                  {o.projectName && <span>{o.projectName}</span>}
+                  <span className="inline-flex items-center gap-1"><UserIcon className="h-3 w-3" />Site Rep: {o.siteRepName ?? 'Not assigned yet'}</span>
+                  <span>DO created {formatDate(o.createdAt)}</span>
+                </p>
+              </div>
+              <Button size="sm" onClick={() => setOpenOrder(o)} disabled={!o.taskId}>
+                {o.taskId ? 'Open BOQ checklist' : 'No checklist yet'}
+              </Button>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {openOrder && <WarehouseChecklist order={openOrder} onClose={() => setOpenOrder(null)} />}
+    </div>
+  );
+}
+
+/** The site's BOQ checklist in warehouse mode (Warehouse Quantity + Remarks editable). */
+function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose: () => void }) {
+  const { siteTasks, loading } = useSiteTasks(order.siteId);
+  const { showToast } = useToast();
+  const task = siteTasks.find((t) => t.id === order.taskId) ?? null;
+  const [edits, setEdits] = useState<Record<string, string>>({});
+  const [saving, setSaving] = useState(false);
+
+  // The task's current checklist values, with this session's unsaved edits on top.
+  const answers: Record<string, string> = {};
+  for (const [k, v] of Object.entries(task?.subtaskAnswers ?? {})) if (isDeliveryKey(k)) answers[k] = v.value;
+  Object.assign(answers, edits);
+  const photos: Record<string, string[]> = {};
+  for (const [k, v] of Object.entries(task?.subtaskPhotos ?? {})) if (isDeliveryKey(k)) photos[k] = v;
+  // Survey figures come from the snapshot the admin's DO save copied onto the task.
+  const surveyQty = Object.fromEntries(DELIVERY_ITEMS.map((i) => [i.key, answers[answerKey(i.key, 'survey')] ?? null]));
+
+  async function save() {
+    if (!task) return;
+    setSaving(true);
+    try {
+      const n = await saveWarehouseCells(task, answers);
+      showToast(n ? 'Saved' : 'No changes to save', 'success');
+      setEdits({});
+      onClose();
+    } catch (err) {
+      console.error('[WarehouseChecklist] save failed:', err);
+      showToast(err instanceof Error ? err.message : 'Could not save', 'error');
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <MaterialDeliveryChecklist
+      open
+      onClose={() => { if (!saving) onClose(); }}
+      mode="warehouse"
+      title={`${order.siteName} · ${order.taskCode ?? order.siteCode}`}
+      answers={answers}
+      onAnswer={(k, v) => setEdits((prev) => ({ ...prev, [k]: v }))}
+      photos={photos}
+      onPhotos={() => { /* read-only for the warehouse */ }}
+      surveyQty={surveyQty}
+      surveyLoading={loading}
+      showErrors={false}
+      disabled={saving || !task}
+      taskCode={order.taskCode ?? ''}
+      taskId={order.taskId ?? ''}
+      docInfo={{
+        siteName: order.siteName,
+        siteCode: order.siteCode,
+        taskCode: order.taskCode ?? '',
+        projectName: order.projectName,
+        city: order.city,
+      }}
+      footer={(
+        <>
+          <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="button" size="sm" onClick={save} disabled={saving || !task}>{saving ? 'Saving…' : 'Save'}</Button>
+        </>
+      )}
+    />
+  );
+}

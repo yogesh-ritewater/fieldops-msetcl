@@ -11,7 +11,14 @@ import { SignedPdfAttach } from '@/components/survey/SignedPdfAttach';
 import { buildDeliveryPrintHtml, openDeliveryPrint, type DeliveryPrintInfo } from '@/lib/deliveryPrint';
 import { SIGNED_PDFS_KEY, SIGNED_PHOTOS_KEY } from '@/lib/materialDeliveryChecklist';
 
-export type ChecklistMode = 'field' | 'admin' | 'view';
+/**
+ * Who is filling the checklist:
+ *   admin     — every column (for now);
+ *   warehouse — Warehouse Quantity + Remarks only; everything else read-only;
+ *   field     — the engineer's own cells (received, serial, photos, remarks);
+ *   view      — read-only.
+ */
+export type ChecklistMode = 'field' | 'admin' | 'view' | 'warehouse';
 
 interface Props {
   open: boolean;
@@ -62,6 +69,8 @@ export function MaterialDeliveryChecklist(props: Props) {
 
   const canEditAdmin = mode === 'admin';
   const canEditField = mode === 'field' || mode === 'admin';
+  const canEditWarehouse = mode === 'admin' || mode === 'warehouse';
+  const canEditRemarks = canEditField || mode === 'warehouse';
   const val = (item: string, f: DeliveryField) => answers[answerKey(item, f)] ?? '';
   const missing = (item: string, f: DeliveryField) => canEditField && showErrors && !val(item, f).trim();
   const done = completedRows(answers, photos);
@@ -90,7 +99,7 @@ export function MaterialDeliveryChecklist(props: Props) {
     return {
       survey: surveyLoading && !survey ? '…' : survey || '—',
       modified: qty(item.key, 'modified', canEditAdmin),
-      warehouse: qty(item.key, 'warehouse', canEditAdmin),
+      warehouse: qty(item.key, 'warehouse', canEditWarehouse),
       received: qty(item.key, 'received', canEditField),
       // Serial No. — typed or scanned; not asked for where the sheet says Not Required.
       serial: item.serial === 'none' ? (
@@ -136,7 +145,7 @@ export function MaterialDeliveryChecklist(props: Props) {
           {itemPhotos.length ? `${itemPhotos.length} photo${itemPhotos.length > 1 ? 's' : ''}` : canEditField ? 'Add photo' : 'None'}
         </button>
       ),
-      remarks: canEditField ? (
+      remarks: canEditRemarks ? (
         <input
           value={val(item.key, 'remarks')}
           onChange={(e) => onAnswer(answerKey(item.key, 'remarks'), e.target.value)}
