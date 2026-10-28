@@ -39,6 +39,10 @@ export function BarcodeScanDialog({
     let stopped = false;
 
     (async () => {
+      if (!window.isSecureContext) {
+        setError('The camera only works on a secure (https) page. Open the app over https, or type the serial number.');
+        return;
+      }
       if (!isBarcodeScanSupported()) {
         setError('Barcode scanning is not supported in this browser. Please type the serial number.');
         return;

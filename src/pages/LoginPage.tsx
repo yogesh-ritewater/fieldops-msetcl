@@ -24,7 +24,7 @@ function mapAuthError(code: string): string {
     case 'auth/too-many-requests':
       return 'Too many attempts. Try again later.';
     default:
-      return 'Sign in failed. Try again.';
+      return `Sign in failed (${code || 'unknown error'}). Try again.`;
   }
 }
 
