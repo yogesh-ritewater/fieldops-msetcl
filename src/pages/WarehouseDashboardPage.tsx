@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin, Truck, User as UserIcon } from 'lucide-react';
+import { MapPin, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useAuthStore } from '@/store/authStore';
