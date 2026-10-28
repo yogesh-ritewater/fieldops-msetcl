@@ -208,6 +208,8 @@ export function useSiteActions() {
       projectId: string; projectName: string; projectCode: string;
     },
     template: TaskTemplate,
+    /** Repeatable task types (Additional DO): 2, 3… gives a new task each time. */
+    seq = 1,
   ): Promise<boolean> {
     if (!currentUser) throw new Error('Not signed in');
 
@@ -230,10 +232,10 @@ export function useSiteActions() {
     // '/' is the only character Firestore forbids in a document id, and a
     // taskKey is author-supplied, so it is the one thing worth neutralising.
     const safeKey  = template.taskKey.split('/').join('_');
-    const taskRef  = doc(db, 'siteTasks', `${site.id}_${safeKey}`);
+    const taskRef  = doc(db, 'siteTasks', `${site.id}_${safeKey}${seq > 1 ? `_${String(seq).padStart(2, '0')}` : ''}`);
     const siteRef  = doc(db, 'sites', site.id);
     // -01 stays accurate precisely because a template can only be added once.
-    const taskCode = `${site.siteCode}/${site.projectCode}/${template.taskKey.toUpperCase()}-01`;
+    const taskCode = `${site.siteCode}/${site.projectCode}/${template.taskKey.toUpperCase()}-${String(seq).padStart(2, '0')}`;
 
     try {
       const created = await runTransaction(db, async (tx) => {

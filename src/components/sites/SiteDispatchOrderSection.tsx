@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/authStore';
 import { useUserStore } from '@/store/userStore';
 import { useWarehouses } from '@/hooks/useWarehouses';
 import { deleteDispatchOrder, saveDispatchOrder, useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
+import { useSiteActions } from '@/hooks/useSiteActions';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { deliveryChecklistEnabled, isMaterialDeliveryTask } from '@/lib/materialDeliveryChecklist';
@@ -36,9 +37,35 @@ export function SiteDispatchOrderSection({
   // "Additional DO" tasks for items ordered later.
   const boqTasks = siteTasks.filter((t) =>
     deliveryChecklistEnabled(templates.find((tp) => tp.taskKey === t.taskKey), t));
+  const { addSiteTask } = useSiteActions();
+  const { showToast } = useToast();
+  const [adding, setAdding] = useState(false);
+  // The admin's Additional DO task type: BOQ checklist on, not Material Delivery.
+  const addlTemplate = templates.find((tp) => deliveryChecklistEnabled(tp)
+    && !isMaterialDeliveryTask({ taskKey: tp.taskKey, taskLabel: tp.label }));
+  const addlCount = addlTemplate ? siteTasks.filter((t) => t.taskKey === addlTemplate.taskKey).length : 0;
+  async function addAdditional() {
+    if (!addlTemplate) return;
+    setAdding(true);
+    try {
+      const ok = await addSiteTask(site, addlTemplate, addlCount + 1);
+      showToast(ok ? addlTemplate.label + ' added' : 'Already added — try again', ok ? 'success' : 'error');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not add', 'error');
+    } finally {
+      setAdding(false);
+    }
+  }
   return (
     <section>
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Dispatch Orders</h4>
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <h4 className="text-xs font-semibold uppercase tracking-wide text-gray-500">Dispatch Orders</h4>
+        {boqTasks.length > 0 && addlTemplate && (
+          <Button size="sm" variant="outline" onClick={addAdditional} disabled={adding}>
+            {adding ? 'Adding…' : '+ ' + addlTemplate.label}
+          </Button>
+        )}
+      </div>
       {boqTasks.length === 0 ? (
         <p className="text-xs text-gray-400">Add a Material Delivery (or Additional DO) task to create a Dispatch Order.</p>
       ) : (
