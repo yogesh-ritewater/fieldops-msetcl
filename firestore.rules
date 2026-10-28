@@ -63,7 +63,24 @@ service cloud.firestore {
         'dl:tpt:warehouse', 'dl:tpt:remarks', 'dl:cat6:warehouse', 'dl:cat6:remarks',
         'dl:powerCable:warehouse', 'dl:powerCable:remarks', 'dl:cableTie:warehouse', 'dl:cableTie:remarks',
         'dl:cableRed:warehouse', 'dl:cableRed:remarks', 'dl:cableYellow:warehouse', 'dl:cableYellow:remarks',
-        'dl:cableBlue:warehouse', 'dl:cableBlue:remarks', 'dl:cableBlack:warehouse', 'dl:cableBlack:remarks'
+        'dl:cableBlue:warehouse', 'dl:cableBlue:remarks', 'dl:cableBlack:warehouse', 'dl:cableBlack:remarks',
+        // Spare slots x1..x32 for items an admin adds in Settings -> BOQ checklist items.
+        'dl:x1:warehouse', 'dl:x1:remarks', 'dl:x2:warehouse', 'dl:x2:remarks',
+        'dl:x3:warehouse', 'dl:x3:remarks', 'dl:x4:warehouse', 'dl:x4:remarks',
+        'dl:x5:warehouse', 'dl:x5:remarks', 'dl:x6:warehouse', 'dl:x6:remarks',
+        'dl:x7:warehouse', 'dl:x7:remarks', 'dl:x8:warehouse', 'dl:x8:remarks',
+        'dl:x9:warehouse', 'dl:x9:remarks', 'dl:x10:warehouse', 'dl:x10:remarks',
+        'dl:x11:warehouse', 'dl:x11:remarks', 'dl:x12:warehouse', 'dl:x12:remarks',
+        'dl:x13:warehouse', 'dl:x13:remarks', 'dl:x14:warehouse', 'dl:x14:remarks',
+        'dl:x15:warehouse', 'dl:x15:remarks', 'dl:x16:warehouse', 'dl:x16:remarks',
+        'dl:x17:warehouse', 'dl:x17:remarks', 'dl:x18:warehouse', 'dl:x18:remarks',
+        'dl:x19:warehouse', 'dl:x19:remarks', 'dl:x20:warehouse', 'dl:x20:remarks',
+        'dl:x21:warehouse', 'dl:x21:remarks', 'dl:x22:warehouse', 'dl:x22:remarks',
+        'dl:x23:warehouse', 'dl:x23:remarks', 'dl:x24:warehouse', 'dl:x24:remarks',
+        'dl:x25:warehouse', 'dl:x25:remarks', 'dl:x26:warehouse', 'dl:x26:remarks',
+        'dl:x27:warehouse', 'dl:x27:remarks', 'dl:x28:warehouse', 'dl:x28:remarks',
+        'dl:x29:warehouse', 'dl:x29:remarks', 'dl:x30:warehouse', 'dl:x30:remarks',
+        'dl:x31:warehouse', 'dl:x31:remarks', 'dl:x32:warehouse', 'dl:x32:remarks'
       ];
     }
 

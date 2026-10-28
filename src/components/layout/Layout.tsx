@@ -1,4 +1,5 @@
 import { Navigate, Outlet } from 'react-router-dom';
+import { useDeliveryItemsListener } from '@/hooks/useDeliveryItems';
 import { useAuthStore }           from '@/store/authStore';
 import { useTasks }               from '@/hooks/useTasks';
 import { useProjects }            from '@/hooks/useProjects';
@@ -56,6 +57,11 @@ function AssignedSiteTasksListener() {
   return null;
 }
 
+function DeliveryItemsListener() {
+  useDeliveryItemsListener();
+  return null;
+}
+
 export function Layout() {
   const { currentUser, loading } = useAuthStore();
 
@@ -83,6 +89,7 @@ export function Layout() {
       <TasksListener />
       {/* One listener wired here; Projects page + Dashboard read from projectStore */}
       <ProjectsListener />
+      <DeliveryItemsListener />
       {/* Users listener — admin + viewer; Team page reads from userStore */}
       {needsOrgWideStores && <UsersListener />}
       {/* Sites listener — admin + viewer; Sites page reads from siteStore */}

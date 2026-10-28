@@ -23,10 +23,12 @@ export interface DeliveryItem {
   /** Fixed dispatched quantity, for items the survey BOQ does not carry. */
   fixedQty?: string;
   serial: SerialRule;
+  /** Hidden from the checklist (kept so data already filled under it is not orphaned). */
+  archived?: boolean;
 }
 
-/** The 18 rows, in the sheet's order. */
-export const DELIVERY_ITEMS: readonly DeliveryItem[] = [
+/** The original 18 rows — used until an admin edits the list in Settings. */
+export const DEFAULT_DELIVERY_ITEMS: readonly DeliveryItem[] = [
   { key: 'rtu',            label: 'Station RTU',                                unit: 'No.',  boqKey: 'rtu',                  serial: 'required' },
   { key: 'router',         label: 'Router',                                     unit: 'No.',  boqKey: 'router',               serial: 'required' },
   { key: 'gpsClock',       label: 'GPS clock + antenna',                        unit: 'No.',  boqKey: 'gpsClock',             serial: 'required' },
@@ -47,6 +49,28 @@ export const DELIVERY_ITEMS: readonly DeliveryItem[] = [
   { key: 'cableBlue',      label: 'Cable Blue',                                 unit: 'Mtr.', fixedQty: '200',                serial: 'none' },
   { key: 'cableBlack',     label: 'Cable Black',                                unit: 'Mtr.', fixedQty: '200',                serial: 'none' },
 ];
+
+// ─── Current item list ───────────────────────────────────────────────────────
+// Admin-editable (Settings → BOQ checklist items), stored in appConfig/global
+// .deliveryItems and pushed here by DeliveryItemsListener (Layout). Falls back
+// to the defaults until one is saved. Keys of the 18 defaults never change; new
+// items take spare slots x1..x32 — the only keys firestore.rules let a warehouse
+// user write (warehouseCellKeys), so no rules change is needed to add items.
+let current: readonly DeliveryItem[] = DEFAULT_DELIVERY_ITEMS;
+const subscribers = new Set<() => void>();
+export const SPARE_ITEM_KEYS = Array.from({ length: 32 }, (_, i) => 'x' + (i + 1));
+/** All items, archived included (for the Settings editor). */
+export const getAllDeliveryItems = () => current;
+/** Active items, in order — what the checklist, PDF and validation use. */
+export const getDeliveryItems = () => current.filter((i) => !i.archived);
+export function setDeliveryItems(items: readonly DeliveryItem[] | null | undefined) {
+  current = items && items.length ? items : DEFAULT_DELIVERY_ITEMS;
+  subscribers.forEach((fn) => fn());
+}
+export function subscribeDeliveryItems(fn: () => void) {
+  subscribers.add(fn);
+  return () => { subscribers.delete(fn); };
+}
 
 // ─── Storage keys ────────────────────────────────────────────────────────────
 
@@ -98,7 +122,7 @@ export function deliveryChecklistEnabled(
  */
 export function surveyQuantities(survey: SurveyReport | null): Record<string, string | null> {
   const out: Record<string, string | null> = {};
-  for (const item of DELIVERY_ITEMS) {
+  for (const item of getDeliveryItems()) {
     if (item.fixedQty) { out[item.key] = item.fixedQty; continue; }
     const line = survey?.boqSupply?.find((l) => l.itemKey === item.boqKey);
     out[item.key] = !line ? null
@@ -116,7 +140,7 @@ export function completedRows(
   answers: Record<string, string | undefined>,
   photos: Record<string, string[] | undefined>,
 ): number {
-  return DELIVERY_ITEMS.filter((item) =>
+  return getDeliveryItems().filter((item) =>
     !!answers[answerKey(item.key, 'received')]?.trim()
     && (item.serial !== 'required' || !!answers[answerKey(item.key, 'serial')]?.trim())
     && !!photos[photoKey(item.key)]?.length).length;
@@ -128,7 +152,7 @@ export function missingDeliveryCells(
   photos: Record<string, string[] | undefined>,
 ): string[] {
   const missing: string[] = [];
-  DELIVERY_ITEMS.forEach((item, i) => {
+  getDeliveryItems().forEach((item, i) => {
     const row = `${i + 1}. ${item.label}`;
     if (!answers[answerKey(item.key, 'received')]?.trim()) missing.push(`${row}: received quantity`);
     if (item.serial === 'required' && !answers[answerKey(item.key, 'serial')]?.trim()) missing.push(`${row}: serial no.`);

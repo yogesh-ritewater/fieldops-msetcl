@@ -1,6 +1,6 @@
 import { doc, updateDoc, FieldPath, deleteField, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/firebase/config';
-import { DELIVERY_ITEMS, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
+import { getDeliveryItems, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask } from '@/types';
 
 /**
@@ -26,7 +26,7 @@ export async function saveDeliveryChecklist(
   const storedPhotos = task.subtaskPhotos ?? {};
 
   const next = { ...answers };
-  for (const item of DELIVERY_ITEMS) {
+  for (const item of getDeliveryItems()) {
     const k = answerKey(item.key, 'survey');
     const q = surveyQty[item.key];
     if (!next[k] && q != null) next[k] = q;
@@ -66,7 +66,7 @@ export async function saveWarehouseCells(
 ): Promise<number> {
   const stored = task.subtaskAnswers ?? {};
   const writes: unknown[] = [];
-  for (const item of DELIVERY_ITEMS) {
+  for (const item of getDeliveryItems()) {
     for (const field of ['warehouse', 'remarks'] as const) {
       const k = answerKey(item.key, field);
       const v = (answers[k] ?? '').trim();

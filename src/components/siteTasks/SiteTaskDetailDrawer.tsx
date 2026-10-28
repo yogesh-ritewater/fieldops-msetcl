@@ -42,7 +42,7 @@ import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
-  DELIVERY_ITEMS, completedRows, deliveryChecklistEnabled, isDeliveryKey,
+  getDeliveryItems, completedRows, deliveryChecklistEnabled, isDeliveryKey,
 } from '@/lib/materialDeliveryChecklist';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -605,7 +605,7 @@ export function SiteTaskDetailDrawer({
                       {completedRows(
                         Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value])),
                         task.subtaskPhotos ?? {},
-                      )}/{DELIVERY_ITEMS.length} items received · survey, admin, warehouse & received quantities
+                      )}/{getDeliveryItems().length} items received · survey, admin, warehouse & received quantities
                     </span>
                   </span>
                   <span className="text-xs font-medium text-brand-blue">Open</span>

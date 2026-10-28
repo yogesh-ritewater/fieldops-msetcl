@@ -4,9 +4,11 @@ import { ArrowLeft, Camera, Printer, ScanLine } from 'lucide-react';
 import { PhotoZone } from '@/components/photos/PhotoZone';
 import { cn } from '@/lib/utils';
 import {
-  DELIVERY_ITEMS, answerKey, photoKey, completedRows, type DeliveryField,
+  getDeliveryItems, answerKey, photoKey, completedRows, type DeliveryField,
 } from '@/lib/materialDeliveryChecklist';
 import { BarcodeScanDialog } from './BarcodeScanDialog';
+import { useDeliveryItems } from '@/hooks/useDeliveryItems';
+import type { DeliveryItem } from '@/lib/materialDeliveryChecklist';
 import { SignedPdfAttach } from '@/components/survey/SignedPdfAttach';
 import { buildDeliveryPrintHtml, openDeliveryPrint, type DeliveryPrintInfo } from '@/lib/deliveryPrint';
 import { SIGNED_PDFS_KEY, SIGNED_PHOTOS_KEY } from '@/lib/materialDeliveryChecklist';
@@ -64,6 +66,7 @@ export function MaterialDeliveryChecklist(props: Props) {
   function generatePdf() {
     setPrintBlocked(!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, surveyQty)));
   }
+  useDeliveryItems(); // re-render when the admin edits the item list
   const [scanFor, setScanFor] = useState<string | null>(null);
   const [photosFor, setPhotosFor] = useState<string | null>(null);
 
@@ -74,7 +77,7 @@ export function MaterialDeliveryChecklist(props: Props) {
   const val = (item: string, f: DeliveryField) => answers[answerKey(item, f)] ?? '';
   const missing = (item: string, f: DeliveryField) => canEditField && showErrors && !val(item, f).trim();
   const done = completedRows(answers, photos);
-  const photoItem = DELIVERY_ITEMS.find((it) => it.key === photosFor);
+  const photoItem = getDeliveryItems().find((it) => it.key === photosFor);
 
   const qty = (item: string, f: DeliveryField, editable: boolean) =>
     editable ? (
@@ -92,7 +95,7 @@ export function MaterialDeliveryChecklist(props: Props) {
     );
 
   /** One item's cells. Rendered as a table row (tablet/desktop) or a card (phone). */
-  const cellsFor = (item: (typeof DELIVERY_ITEMS)[number]) => {
+  const cellsFor = (item: DeliveryItem) => {
     const survey = val(item.key, 'survey') || (surveyLoading ? '' : surveyQty[item.key] ?? '');
     const itemPhotos = photos[photoKey(item.key)] ?? [];
     const serial = val(item.key, 'serial');
@@ -183,7 +186,7 @@ export function MaterialDeliveryChecklist(props: Props) {
               <p className="truncate text-xs text-gray-500">{title}</p>
             </div>
             <span className="hidden shrink-0 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-semibold text-brand-blue sm:inline">
-              {done}/{DELIVERY_ITEMS.length} received
+              {done}/{getDeliveryItems().length} received
             </span>
             <button
               type="button"
@@ -226,7 +229,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                 </tr>
               </thead>
               <tbody>
-                {DELIVERY_ITEMS.map((item, i) => {
+                {getDeliveryItems().map((item, i) => {
                   const c = cellsFor(item);
                   const td = 'border border-gray-400 px-1.5 py-1';
                   return (
@@ -250,7 +253,7 @@ export function MaterialDeliveryChecklist(props: Props) {
             {/* Phone & tablet (below 1024px): one compact card per item — same cells, no sideways scrolling. */}
             <div className="mt-3 flex flex-col gap-2 lg:hidden">
               <p className="text-center text-sm font-bold text-gray-900">Bill of Quantity (As per Survey)</p>
-              {DELIVERY_ITEMS.map((item, i) => {
+              {getDeliveryItems().map((item, i) => {
                 const c = cellsFor(item);
                 const label = 'mb-0.5 block text-[11px] leading-tight text-gray-500';
                 return (
@@ -390,7 +393,7 @@ export function MaterialDeliveryChecklist(props: Props) {
 
           <BarcodeScanDialog
             open={scanFor !== null}
-            title={DELIVERY_ITEMS.find((it) => it.key === scanFor)?.label ?? ''}
+            title={getDeliveryItems().find((it) => it.key === scanFor)?.label ?? ''}
             onClose={() => setScanFor(null)}
             onResult={(code) => {
               if (scanFor) {

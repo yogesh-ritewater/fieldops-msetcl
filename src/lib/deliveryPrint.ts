@@ -9,7 +9,7 @@
  * representative prints this, has it signed on paper, and uploads a photo /
  * scan of the signed copy back into the checklist as delivery confirmation.
  */
-import { DELIVERY_ITEMS, answerKey } from '@/lib/materialDeliveryChecklist';
+import { getDeliveryItems, answerKey } from '@/lib/materialDeliveryChecklist';
 
 export interface DeliveryPrintInfo {
   siteName: string;
@@ -29,7 +29,7 @@ export function buildDeliveryPrintHtml(
   printedAt: Date = new Date(),
 ): string {
   const val = (item: string, f: Parameters<typeof answerKey>[1]) => (answers[answerKey(item, f)] ?? '').trim();
-  const rows = DELIVERY_ITEMS.map((item, i) => {
+  const rows = getDeliveryItems().map((item, i) => {
     const survey = val(item.key, 'survey') || surveyQty[item.key] || '';
     const serial = item.serial === 'none' ? '<span class="na">Not required</span>' : esc(val(item.key, 'serial'));
     return `<tr>

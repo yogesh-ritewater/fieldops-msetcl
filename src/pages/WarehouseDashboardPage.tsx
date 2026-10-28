@@ -7,7 +7,7 @@ import { useWarehouseDispatchOrders } from '@/hooks/useDispatchOrders';
 import { useSiteTasks } from '@/hooks/useSiteTasks';
 import { saveWarehouseCells } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
-import { DELIVERY_ITEMS, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
+import { getDeliveryItems, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
 import { formatDate } from '@/lib/taskUtils';
 import type { DispatchOrder } from '@/types';
 
@@ -85,7 +85,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
   const photos: Record<string, string[]> = {};
   for (const [k, v] of Object.entries(task?.subtaskPhotos ?? {})) if (isDeliveryKey(k)) photos[k] = v;
   // Survey figures come from the snapshot the admin's DO save copied onto the task.
-  const surveyQty = Object.fromEntries(DELIVERY_ITEMS.map((i) => [i.key, answers[answerKey(i.key, 'survey')] ?? null]));
+  const surveyQty = Object.fromEntries(getDeliveryItems().map((i) => [i.key, answers[answerKey(i.key, 'survey')] ?? null]));
 
   async function save() {
     if (!task) return;
