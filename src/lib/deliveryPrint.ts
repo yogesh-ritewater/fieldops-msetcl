@@ -106,7 +106,7 @@ export function buildDeliveryPrintHtml(
     </colgroup>
     <thead><tr>
       <th>S.No</th><th>Item</th><th>Unit</th><th>Required as per Survey</th><th>Modified by Admin</th>
-      <th>Warehouse Quantity</th><th>Received Quantity</th><th>Serial No.</th><th>Remarks</th>
+      <th>Warehouse Dispatch Quantity</th><th>Received Quantity</th><th>Serial No.</th><th>Remarks</th>
     </tr></thead>
     <tbody>${rows}</tbody>
   </table>

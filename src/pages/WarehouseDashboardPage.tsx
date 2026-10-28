@@ -9,6 +9,7 @@ import { saveWarehouseCells } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import { getDeliveryItems, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
 import { formatDate } from '@/lib/taskUtils';
+import { buildDeliveryPrintHtml, openDeliveryPrint } from '@/lib/deliveryPrint';
 import type { DispatchOrder } from '@/types';
 
 /**
@@ -131,6 +132,14 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
       footer={(
         <>
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
+          <Button type="button" variant="outline" size="sm" onClick={() => {
+            const ok = openDeliveryPrint(buildDeliveryPrintHtml({
+              siteName: order.siteName, siteCode: order.siteCode, taskCode: order.taskCode ?? '',
+              projectName: order.projectName, city: order.city,
+              warehouseName: order.warehouseName, siteRepName: order.siteRepName,
+            }, answers, surveyQty));
+            if (!ok) showToast('Allow pop-ups to download the PDF', 'error');
+          }}>Download PDF</Button>
           <Button type="button" size="sm" onClick={save} disabled={saving || !task}>{saving ? 'Saving…' : 'Save'}</Button>
         </>
       )}

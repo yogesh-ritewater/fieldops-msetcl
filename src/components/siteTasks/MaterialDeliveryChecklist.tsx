@@ -16,7 +16,7 @@ import { SIGNED_PDFS_KEY, SIGNED_PHOTOS_KEY } from '@/lib/materialDeliveryCheckl
 /**
  * Who is filling the checklist:
  *   admin     — every column (for now);
- *   warehouse — Warehouse Quantity + Remarks only; everything else read-only;
+ *   warehouse — Warehouse Dispatch Quantity + Remarks only; everything else read-only;
  *   field     — the engineer's own cells (received, serial, photos, remarks);
  *   view      — read-only.
  */
@@ -216,7 +216,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                     ['Unit', 'w-14 text-left'],
                     ['Required as per Survey', 'w-[88px] text-right'],
                     ['Modified by Admin', 'w-[88px] text-right'],
-                    ['Warehouse Quantity', 'w-[88px] text-right'],
+                    ['Warehouse Dispatch Quantity', 'w-[88px] text-right'],
                     ['Received Quantity', 'w-[88px] text-right'],
                     ['Serial No.', 'min-w-[170px] text-left'],
                     ['Received Photos', 'w-28 text-left'],
@@ -270,7 +270,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                         <span className="block text-sm font-bold text-gray-900">{c.survey}</span>
                       </div>
                       <div><span className={label}>Modified by Admin</span>{c.modified}</div>
-                      <div><span className={label}>Warehouse Quantity</span>{c.warehouse}</div>
+                      <div><span className={label}>Warehouse Dispatch Quantity</span>{c.warehouse}</div>
                       <div>
                         <span className={label}>Received Quantity {canEditField ? req : null}</span>
                         {c.received}

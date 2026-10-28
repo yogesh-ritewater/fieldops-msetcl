@@ -22,7 +22,6 @@ import { SubstationLifecyclePage } from '@/pages/SubstationLifecyclePage';
 import { SiteLifecycleDetailPage } from '@/pages/SiteLifecycleDetailPage';
 import { MyReviewHistoryPage } from '@/pages/MyReviewHistoryPage';
 import { WarehouseDashboardPage } from '@/pages/WarehouseDashboardPage';
-import { SiteRepDashboardPage } from '@/pages/SiteRepDashboardPage';
 import type { UserRole } from '@/types';
 
 // Initialises the Firebase auth listener at the app root
@@ -69,7 +68,10 @@ function ProtectedRoute({ requireAdmin = false, allowRoles, children }: Protecte
 function DashboardRoute() {
   const { currentUser } = useAuthStore();
   if (currentUser?.role === 'warehouse') return <Navigate to="/warehouse" replace />;
-  if (currentUser?.role === 'site_rep') return <Navigate to="/site-rep" replace />;
+  // Site Representatives have no dashboard — the warehouse prints the delivery document.
+  if (currentUser?.role === 'site_rep') {
+    return <p className="py-16 text-center text-sm text-gray-500">There is nothing to do here for your account.</p>;
+  }
   return <DashboardPage />;
 }
 
@@ -127,15 +129,6 @@ export default function App() {
             }
           >
             <Route path="/dashboard" element={<DashboardRoute />} />
-            {/* Site Representative — deliveries to receive. */}
-            <Route
-              path="/site-rep"
-              element={
-                <ProtectedRoute allowRoles={['site_rep']}>
-                  <SiteRepDashboardPage />
-                </ProtectedRoute>
-              }
-            />
             {/* Warehouse staff — their warehouse's Dispatch Orders. */}
             <Route
               path="/warehouse"
