@@ -91,7 +91,7 @@ export function MaterialDeliveryChecklist(props: Props) {
         className={cn(cellInput, 'text-right', missing(item, f) && f === 'received' && 'border-brand-red')}
       />
     ) : (
-      <span className="block text-right font-medium text-gray-900">{val(item, f) || '—'}</span>
+      <span className="block text-left font-medium text-gray-900 lg:text-right">{val(item, f) || '—'}</span>
     );
 
   /** One item's cells. Rendered as a table row (tablet/desktop) or a card (phone). */
@@ -267,7 +267,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                     <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 sm:grid-cols-4">
                       <div>
                         <span className={label}>Required as per Survey</span>
-                        <span className="block text-right text-sm font-bold text-gray-900">{c.survey}</span>
+                        <span className="block text-sm font-bold text-gray-900">{c.survey}</span>
                       </div>
                       <div><span className={label}>Modified by Admin</span>{c.modified}</div>
                       <div><span className={label}>Warehouse Quantity</span>{c.warehouse}</div>
