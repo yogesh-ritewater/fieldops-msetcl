@@ -192,7 +192,6 @@ function DispatchOrderBlock({ task }: { task: SiteTask }) {
       <SectionHeading>{order.additional ? 'Additional DO' : 'Dispatch Order'}</SectionHeading>
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl bg-gray-50 px-4 py-4 sm:grid-cols-4">
         <Field label="Warehouse"           value={order.warehouseName} />
-        <Field label="Site Representative" value={order.siteRepName} />
         <Field label="DO created"          value={formatDateTime(order.createdAt)} />
         <Field label="Task"                value={order.taskCode} />
       </div>
