@@ -2,11 +2,17 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import { VitePWA } from 'vite-plugin-pwa'
+import basicSsl from '@vitejs/plugin-basic-ssl'
+
+// npm run dev:https — self-signed HTTPS so a phone on the LAN can use the
+// camera (barcode scanner); plain npm run dev is unchanged.
+const useHttps = process.env.DEV_HTTPS === '1'
 
 // https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
+    ...(useHttps ? [basicSsl()] : []),
     VitePWA({
       registerType:  'autoUpdate',
       // Use our hand-crafted public/manifest.json

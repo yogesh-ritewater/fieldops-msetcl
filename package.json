@@ -23,7 +23,8 @@
     "test:features": "node scripts/runFeatureTests.mjs",
     "test:rules:ci": "firebase emulators:exec --only firestore --project demo-rules-test \"npm --prefix tests/rules test\"",
     "migrate:chain-v4": "npx ts-node --esm scripts/migrateApprovalChainV4.ts",
-    "fix:stuck-approvals": "npx ts-node --esm scripts/sendStuckSurveysToApproval.ts"
+    "fix:stuck-approvals": "npx ts-node --esm scripts/sendStuckSurveysToApproval.ts",
+    "dev:https": "cross-env DEV_HTTPS=1 vite --host"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",
