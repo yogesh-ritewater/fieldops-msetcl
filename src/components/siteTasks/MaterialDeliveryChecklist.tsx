@@ -41,6 +41,8 @@ interface Props {
   taskId: string;
   /** Substation / task details printed at the top of the PDF. */
   docInfo: DeliveryPrintInfo;
+  /** Additional DO: outside admin mode, show only items with a Modified-by-Admin quantity. */
+  orderedOnly?: boolean;
   /** Bottom bar — e.g. the admin's Save button. Defaults to a Done button. */
   footer?: ReactNode;
 }
@@ -60,11 +62,11 @@ const cellInput =
 export function MaterialDeliveryChecklist(props: Props) {
   const {
     open, onClose, mode, title, answers, onAnswer, photos, onPhotos, surveyQty, surveyLoading,
-    showErrors, disabled, taskCode, taskId, footer, docInfo,
+    showErrors, disabled, taskCode, taskId, footer, docInfo, orderedOnly,
   } = props;
   const [printBlocked, setPrintBlocked] = useState(false);
   function generatePdf() {
-    setPrintBlocked(!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, surveyQty)));
+    setPrintBlocked(!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, surveyQty, new Date(), orderedOnly)));
   }
   useDeliveryItems(); // re-render when the admin edits the item list
   const [scanFor, setScanFor] = useState<string | null>(null);
@@ -77,6 +79,10 @@ export function MaterialDeliveryChecklist(props: Props) {
   const val = (item: string, f: DeliveryField) => answers[answerKey(item, f)] ?? '';
   const missing = (item: string, f: DeliveryField) => canEditField && showErrors && !val(item, f).trim();
   const done = completedRows(answers, photos);
+  // Rows shown: an Additional DO lists only what the admin ordered (admin still sees all to choose).
+  const rows = orderedOnly && mode !== 'admin'
+    ? getDeliveryItems().filter((it) => (answers[answerKey(it.key, 'modified')] ?? '').trim())
+    : getDeliveryItems();
   const photoItem = getDeliveryItems().find((it) => it.key === photosFor);
 
   const qty = (item: string, f: DeliveryField, editable: boolean) =>
@@ -186,7 +192,7 @@ export function MaterialDeliveryChecklist(props: Props) {
               <p className="truncate text-xs text-gray-500">{title}</p>
             </div>
             <span className="hidden shrink-0 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-semibold text-brand-blue sm:inline">
-              {done}/{getDeliveryItems().length} received
+              {done}/{rows.length} received
             </span>
             <button
               type="button"
@@ -229,7 +235,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                 </tr>
               </thead>
               <tbody>
-                {getDeliveryItems().map((item, i) => {
+                {rows.map((item, i) => {
                   const c = cellsFor(item);
                   const td = 'border border-gray-400 px-1.5 py-1';
                   return (
@@ -253,7 +259,7 @@ export function MaterialDeliveryChecklist(props: Props) {
             {/* Phone & tablet (below 1024px): one compact card per item — same cells, no sideways scrolling. */}
             <div className="mt-3 flex flex-col gap-2 lg:hidden">
               <p className="text-center text-sm font-bold text-gray-900">Bill of Quantity (As per Survey)</p>
-              {getDeliveryItems().map((item, i) => {
+              {rows.map((item, i) => {
                 const c = cellsFor(item);
                 const label = 'mb-0.5 block text-[11px] leading-tight text-gray-500';
                 return (

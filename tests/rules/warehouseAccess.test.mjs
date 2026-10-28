@@ -44,11 +44,11 @@ await testEnv.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'warehouses', 'pune'), { name: 'Pune', archived: false });
 
   // Site s1 dispatches from Pune; its BOQ task is s1_matdel.
-  await setDoc(doc(db, 'dispatchOrders', 's1'), {
+  await setDoc(doc(db, 'dispatchOrders', 's1_matdel'), {
     siteId: 's1', warehouseId: 'pune', warehouseName: 'Pune', taskId: 's1_matdel', siteRepUid: 'rep1',
   });
   // Site s2 dispatches from Nagpur.
-  await setDoc(doc(db, 'dispatchOrders', 's2'), {
+  await setDoc(doc(db, 'dispatchOrders', 's2_matdel'), {
     siteId: 's2', warehouseId: 'nagpur', warehouseName: 'Nagpur', taskId: 's2_matdel', siteRepUid: null,
   });
 
@@ -72,15 +72,15 @@ await allow('warehouse lists its own warehouse\'s orders', () =>
 await deny('warehouse lists ANOTHER warehouse\'s orders', () =>
   getDocs(query(collection(as('wh1'), 'dispatchOrders'), where('warehouseId', '==', 'nagpur'))));
 await deny('warehouse lists all orders unfiltered', () => getDocs(collection(as('wh1'), 'dispatchOrders')));
-await allow('warehouse gets its own order', () => getDoc(doc(as('wh1'), 'dispatchOrders', 's1')));
-await deny('warehouse gets another warehouse\'s order', () => getDoc(doc(as('wh1'), 'dispatchOrders', 's2')));
-await deny('unlinked warehouse user gets an order', () => getDoc(doc(as('whNone'), 'dispatchOrders', 's1')));
-await allow('named Site Representative gets their order', () => getDoc(doc(as('rep1'), 'dispatchOrders', 's1')));
-await deny('field engineer gets an order', () => getDoc(doc(as('f1'), 'dispatchOrders', 's1')));
-await allow('admin gets any order', () => getDoc(doc(as('admin1'), 'dispatchOrders', 's2')));
+await allow('warehouse gets its own order', () => getDoc(doc(as('wh1'), 'dispatchOrders', 's1_matdel')));
+await deny('warehouse gets another warehouse\'s order', () => getDoc(doc(as('wh1'), 'dispatchOrders', 's2_matdel')));
+await deny('unlinked warehouse user gets an order', () => getDoc(doc(as('whNone'), 'dispatchOrders', 's1_matdel')));
+await allow('named Site Representative gets their order', () => getDoc(doc(as('rep1'), 'dispatchOrders', 's1_matdel')));
+await deny('field engineer gets an order', () => getDoc(doc(as('f1'), 'dispatchOrders', 's1_matdel')));
+await allow('admin gets any order', () => getDoc(doc(as('admin1'), 'dispatchOrders', 's2_matdel')));
 
 console.log('\n-- Dispatch Orders / warehouses: write --');
-await deny('warehouse edits its own order', () => updateDoc(doc(as('wh1'), 'dispatchOrders', 's1'), { warehouseId: 'nagpur' }));
+await deny('warehouse edits its own order', () => updateDoc(doc(as('wh1'), 'dispatchOrders', 's1_matdel'), { warehouseId: 'nagpur' }));
 await deny('warehouse creates an order', () => setDoc(doc(as('wh1'), 'dispatchOrders', 's9'), { warehouseId: 'pune' }));
 await deny('warehouse edits a warehouse', () => updateDoc(doc(as('wh1'), 'warehouses', 'pune'), { name: 'x' }));
 await allow('admin creates an order', () => setDoc(doc(as('admin1'), 'dispatchOrders', 's9'), { siteId: 's9', warehouseId: 'pune' }));

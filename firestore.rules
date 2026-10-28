@@ -88,7 +88,7 @@ service cloud.firestore {
     // Order (dispatchOrders/{siteId}) is from THEIR warehouse and points at
     // THIS task, and the write touches nothing but those checklist cells.
     function isWarehouseCellWrite(taskId) {
-      let order = /databases/$(database)/documents/dispatchOrders/$(resource.data.siteId);
+      let order = /databases/$(database)/documents/dispatchOrders/$(taskId);
       return isWarehouseUser()
         && myWarehouseId() != null
         && exists(order)
@@ -169,7 +169,7 @@ service cloud.firestore {
     }
 
     function isSiteRepCellWrite(taskId) {
-      let order = /databases/$(database)/documents/dispatchOrders/$(resource.data.siteId);
+      let order = /databases/$(database)/documents/dispatchOrders/$(taskId);
       return isAuthenticated()
         && exists(order)
         && get(order).data.get('siteRepUid', null) == request.auth.uid
@@ -487,12 +487,12 @@ service cloud.firestore {
 
     // ── Dispatch Orders ──────────────────────────────────────────────────────────
     //
-    // One per site (document id = siteId): which warehouse dispatches the BOQ
+    // One per BOQ task (document id = taskId; Material Delivery + Additional DOs): which warehouse dispatches the BOQ
     // material and which Site Representative receives it. Admins write; admins
     // and viewers read all; a warehouse user reads its own warehouse's orders
     // (list queries must filter warehouseId == their warehouse); the named Site
     // Representative reads theirs. .get(..., null) keeps each test total.
-    match /dispatchOrders/{siteId} {
+    match /dispatchOrders/{taskId} {
       allow read: if isAdmin() || isViewer()
                   || (isWarehouseUser() && myWarehouseId() != null
                       && resource.data.get('warehouseId', null) == myWarehouseId())

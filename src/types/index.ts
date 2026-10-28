@@ -161,6 +161,8 @@ export interface DispatchOrder {
   projectName: string | null;
   taskId: string | null;
   taskCode: string | null;
+  /** Additional DO: only items with a Modified-by-Admin quantity are dispatched. */
+  additional: boolean;
   warehouseId: string;
   warehouseName: string;
   siteRepUid: string | null;

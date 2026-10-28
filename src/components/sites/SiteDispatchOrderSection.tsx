@@ -10,7 +10,7 @@ import { useWarehouses } from '@/hooks/useWarehouses';
 import { deleteDispatchOrder, saveDispatchOrder, useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { deliveryChecklistEnabled } from '@/lib/materialDeliveryChecklist';
+import { deliveryChecklistEnabled, isMaterialDeliveryTask } from '@/lib/materialDeliveryChecklist';
 import { formatDate } from '@/lib/taskUtils';
 import type { Site, SiteTask, TaskTemplate } from '@/types';
 
@@ -32,11 +32,30 @@ export function SiteDispatchOrderSection({
   siteTasks: SiteTask[];
   templates: readonly TaskTemplate[];
 }) {
+  // One Dispatch Order per BOQ-checklist task: Material Delivery, plus any
+  // "Additional DO" tasks for items ordered later.
+  const boqTasks = siteTasks.filter((t) =>
+    deliveryChecklistEnabled(templates.find((tp) => tp.taskKey === t.taskKey), t));
+  return (
+    <section>
+      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Dispatch Orders</h4>
+      {boqTasks.length === 0 ? (
+        <p className="text-xs text-gray-400">Add a Material Delivery (or Additional DO) task to create a Dispatch Order.</p>
+      ) : (
+        <div className="flex flex-col gap-2">
+          {boqTasks.map((t) => <DispatchOrderCard key={t.id} site={site} boqTask={t} />)}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask }) {
   const { currentUser } = useAuthStore();
   const { users } = useUserStore();
   const { warehouses } = useWarehouses();
   const { showToast } = useToast();
-  const { order, loading } = useSiteDispatchOrder(site.id);
+  const { order, loading } = useSiteDispatchOrder(boqTask.id);
 
   const [editing, setEditing] = useState(false);
   const [warehouseId, setWarehouseId] = useState('');
@@ -47,7 +66,7 @@ export function SiteDispatchOrderSection({
   async function remove() {
     setSaving(true);
     try {
-      await deleteDispatchOrder(site.id);
+      await deleteDispatchOrder(boqTask.id);
       showToast('Dispatch Order deleted', 'success');
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not delete', 'error');
@@ -57,9 +76,6 @@ export function SiteDispatchOrderSection({
     }
   }
 
-  // The task whose BOQ checklist the warehouse fills.
-  const boqTask = siteTasks.find((t) =>
-    deliveryChecklistEnabled(templates.find((tp) => tp.taskKey === t.taskKey), t)) ?? null;
   const survey = useSiteSurveyBoq(
     site.id,
     currentUser ? { uid: currentUser.uid, role: currentUser.role } : null,
@@ -84,9 +100,10 @@ export function SiteDispatchOrderSection({
     try {
       await saveDispatchOrder({
         site: { id: site.id, siteCode: site.siteCode, siteName: site.siteName, city: site.city, projectName: site.projectName },
-        task: boqTask ? { id: boqTask.id, taskCode: boqTask.taskCode } : null,
+        task: { id: boqTask.id, taskCode: boqTask.taskCode },
         warehouse: { id: wh.id, name: wh.name },
         siteRep: rep ? { uid: rep.id, name: rep.name } : null,
+        additional: !isMaterialDeliveryTask(boqTask),
       }, currentUser.uid, !order);
       // Copy the survey quantities onto the checklist (only cells not yet set).
       if (boqTask && !survey.loading) {
@@ -103,8 +120,8 @@ export function SiteDispatchOrderSection({
   }
 
   return (
-    <section>
-      <h4 className="mb-2 text-xs font-semibold uppercase tracking-wide text-gray-500">Dispatch Order</h4>
+    <div>
+      <p className="mb-1 text-xs font-medium text-gray-600">{boqTask.taskLabel} <span className="font-mono text-gray-400">{boqTask.taskCode}</span></p>
 
       {loading ? (
         <p className="text-sm text-gray-400">Loading…</p>
@@ -184,6 +201,6 @@ export function SiteDispatchOrderSection({
           + Create Dispatch Order (assign warehouse & Site Representative)
         </button>
       )}
-    </section>
+    </div>
   );
 }

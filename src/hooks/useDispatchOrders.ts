@@ -21,6 +21,7 @@ function mapDispatchOrder(id: string, x: DocumentData): DispatchOrder {
     projectName:   x['projectName'] ?? null,
     taskId:        x['taskId'] ?? null,
     taskCode:      x['taskCode'] ?? null,
+    additional:    x['additional'] === true,
     warehouseId:   x['warehouseId'] ?? '',
     warehouseName: x['warehouseName'] ?? '',
     siteRepUid:    x['siteRepUid'] ?? null,
@@ -80,21 +81,25 @@ export function useWarehouseDispatchOrders(warehouseId: string | null | undefine
 
 export interface DispatchOrderInput {
   site: { id: string; siteCode: string; siteName: string; city?: string | null; projectName?: string | null };
-  task: { id: string; taskCode: string } | null;
+  task: { id: string; taskCode: string };
   warehouse: { id: string; name: string };
   siteRep: { uid: string; name: string } | null;
+  /** Additional DO — only the items the admin ordered (Modified by Admin qty) are dispatched. */
+  additional: boolean;
 }
 
 /** Creates or updates the site's Dispatch Order. Admin-only (firestore.rules). */
 export async function saveDispatchOrder(input: DispatchOrderInput, uid: string, isNew: boolean): Promise<void> {
-  await setDoc(doc(db, 'dispatchOrders', input.site.id), {
+  // Keyed by the BOQ task: one DO per task (Material Delivery + any Additional DO).
+  await setDoc(doc(db, 'dispatchOrders', input.task.id), {
     siteId:        input.site.id,
     siteCode:      input.site.siteCode,
     siteName:      input.site.siteName,
     city:          input.site.city ?? null,
     projectName:   input.site.projectName ?? null,
-    taskId:        input.task?.id ?? null,
-    taskCode:      input.task?.taskCode ?? null,
+    taskId:        input.task.id,
+    taskCode:      input.task.taskCode,
+    additional:    input.additional,
     warehouseId:   input.warehouse.id,
     warehouseName: input.warehouse.name,
     siteRepUid:    input.siteRep?.uid ?? null,
@@ -105,8 +110,8 @@ export async function saveDispatchOrder(input: DispatchOrderInput, uid: string, 
 }
 
 /** Deletes the site's Dispatch Order. Admin-only (firestore.rules). Checklist data on the task is kept. */
-export async function deleteDispatchOrder(siteId: string): Promise<void> {
-  await deleteDoc(doc(db, 'dispatchOrders', siteId));
+export async function deleteDispatchOrder(taskId: string): Promise<void> {
+  await deleteDoc(doc(db, 'dispatchOrders', taskId));
 }
 
 /** The Site Representative's Dispatch Orders, live (query constrained to siteRepUid — rules-provable). */

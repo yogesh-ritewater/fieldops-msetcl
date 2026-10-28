@@ -30,9 +30,14 @@ export function buildDeliveryPrintHtml(
   answers: Record<string, string>,
   surveyQty: Record<string, string | null>,
   printedAt: Date = new Date(),
+  /** Additional DO: print only the items with a Modified-by-Admin quantity. */
+  orderedOnly = false,
 ): string {
   const val = (item: string, f: Parameters<typeof answerKey>[1]) => (answers[answerKey(item, f)] ?? '').trim();
-  const rows = getDeliveryItems().map((item, i) => {
+  const items = orderedOnly
+    ? getDeliveryItems().filter((it) => (answers[answerKey(it.key, 'modified')] ?? '').trim())
+    : getDeliveryItems();
+  const rows = items.map((item, i) => {
     const survey = val(item.key, 'survey') || surveyQty[item.key] || '';
     const serial = item.serial === 'none' ? '<span class="na">Not required</span>' : esc(val(item.key, 'serial'));
     return `<tr>

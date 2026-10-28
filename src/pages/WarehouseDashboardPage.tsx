@@ -109,6 +109,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
       open
       onClose={() => { if (!saving) onClose(); }}
       mode="warehouse"
+      orderedOnly={order.additional}
       title={`${order.siteName} · ${order.taskCode ?? order.siteCode}`}
       answers={answers}
       onAnswer={(k, v) => setEdits((prev) => ({ ...prev, [k]: v }))}
@@ -137,7 +138,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
               siteName: order.siteName, siteCode: order.siteCode, taskCode: order.taskCode ?? '',
               projectName: order.projectName, city: order.city,
               warehouseName: order.warehouseName, siteRepName: order.siteRepName,
-            }, answers, surveyQty));
+            }, answers, surveyQty, new Date(), order.additional));
             if (!ok) showToast('Allow pop-ups to download the PDF', 'error');
           }}>Download PDF</Button>
           <Button type="button" size="sm" onClick={save} disabled={saving || !task}>{saving ? 'Saving…' : 'Save'}</Button>

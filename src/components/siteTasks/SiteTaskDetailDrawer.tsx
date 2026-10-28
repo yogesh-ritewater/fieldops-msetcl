@@ -126,7 +126,7 @@ export function SiteTaskDetailDrawer({
   const [boqAnswers, setBoqAnswers] = useState<Record<string, string>>({});
   const [boqPhotos,  setBoqPhotos]  = useState<Record<string, string[]>>({});
   const [boqSaving,  setBoqSaving]  = useState(false);
-  const { order: dispatchOrder } = useSiteDispatchOrder(hasBoqChecklist ? task?.siteId : null);
+  const { order: dispatchOrder } = useSiteDispatchOrder(hasBoqChecklist ? task?.id : null);
   const boqSurvey = useSiteSurveyBoq(
     task?.siteId ?? '',
     currentUser ? { uid: currentUser.uid, role: currentUser.role } : null,
@@ -841,6 +841,7 @@ export function SiteTaskDetailDrawer({
             open={boqOpen}
             onClose={() => { if (!boqSaving) setBoqOpen(false); }}
             mode={isReadOnly ? 'view' : 'admin'}
+            orderedOnly={dispatchOrder?.additional ?? false}
             title={`${task.siteName ?? task.siteCode} · ${task.taskCode}`}
             answers={boqAnswers}
             onAnswer={(k, v) => setBoqAnswers((prev) => ({ ...prev, [k]: v }))}
