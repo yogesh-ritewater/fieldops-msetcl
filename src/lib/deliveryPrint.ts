@@ -63,7 +63,8 @@ export function buildDeliveryPrintHtml(
     ...(info.city ? [['Location', info.city]] : []),
     ...(info.warehouseName ? [['Dispatched from', info.warehouseName]] : []),
     ...(info.siteRepName ? [['Site Representative', info.siteRepName]] : []),
-    ...(info.dispatchDate ? [['Dispatch date', new Date(info.dispatchDate + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })]] : []),
+    // Always printed; '—' until the warehouse sets it.
+    ['Dispatch date', info.dispatchDate ? new Date(info.dispatchDate + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'],
     ['Printed on', date],
   ].map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('');
 
