@@ -19,7 +19,7 @@ import { cn }            from '@/lib/utils';
 import { FieldBoqChecklist } from '@/components/siteTasks/FieldBoqChecklist';
 import { SignedDeliverySection } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { deliveryChecklistEnabled, completedRows, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
+import { deliveryChecklistEnabled, completedRows, isDeliveryKey, missingDeliveryCells, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask, TaskStatus, CollectionType, SubtaskDefinition } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -258,6 +258,11 @@ export function UpdateSiteTaskDrawer({
   // BOQ receive checklist (Material Delivery): opens as its own page.
   const hasBoq = deliveryChecklistEnabled(undefined, task);
   const [boqOpen, setBoqOpen] = useState(false);
+  // Submit for Approval stays disabled until every item is filled and the signed copy is uploaded.
+  const boqAnswers = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).filter(([k]) => isDeliveryKey(k)).map(([k, v]) => [k, v.value]));
+  const boqPhotos = Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k)));
+  const boqReady = !hasBoq || (missingDeliveryCells(boqAnswers, boqPhotos).length === 0
+    && !!(boqPhotos[SIGNED_PHOTOS_KEY]?.length || boqPhotos[SIGNED_PDFS_KEY]?.length));
 
   // Subtasks embedded directly on the SiteTask (snapshot of project template
   // at creation time) — no taskMaster lookup needed.
@@ -265,7 +270,8 @@ export function UpdateSiteTaskDrawer({
 
   // Default status: keep current if actionable, else start at in_progress
   const validStatuses: TaskStatus[] = ['in_progress', 'pending_approval', 'blocked'];
-  const defaultStatus: TaskStatus   = validStatuses.includes(task.status)
+  // Material Delivery: Submit goes straight to approval (no status choice).
+  const defaultStatus: TaskStatus   = hasBoq ? 'pending_approval' : validStatuses.includes(task.status)
     ? task.status
     : 'in_progress';
 
@@ -600,7 +606,7 @@ export function UpdateSiteTaskDrawer({
             </div>
 
             {/* Status selector */}
-            <div>
+            <div className={hasBoq ? 'hidden' : undefined}>
               <p className="text-sm font-semibold text-gray-700 mb-2">Status</p>
               <div className="flex gap-2">
                 {UPDATE_STATUSES.filter((st) => !(hasBoq && st.key === 'blocked')).map(({ key, label }) => (
@@ -748,10 +754,13 @@ export function UpdateSiteTaskDrawer({
 
           {/* Submit button */}
           <div className="px-5 pb-6 pt-2 border-t border-gray-100">
+            {!boqReady && (
+              <p className="mb-2 text-center text-xs text-amber-700">Fill every BOQ item and upload the signed copy to submit for approval.</p>
+            )}
             <Button
-              className="w-full"
+              className={cn('w-full', hasBoq && 'bg-green-600 hover:bg-green-700')}
               onClick={handleSubmit}
-              disabled={submitting}
+              disabled={submitting || !boqReady}
             >
               {submitting ? (
                 <span className="flex items-center gap-2">
@@ -763,7 +772,7 @@ export function UpdateSiteTaskDrawer({
                     : 'Submitting…'}
                 </span>
               ) : isOnline ? (
-                'Submit Update'
+                hasBoq ? 'Submit for Approval' : 'Submit Update'
               ) : (
                 'Save Offline'
               )}
