@@ -10,6 +10,9 @@ import { useWarehouses } from '@/hooks/useWarehouses';
 import { deleteDispatchOrder, saveDispatchOrder, useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useDeliveryItems } from '@/hooks/useDeliveryItems';
+import { useFieldEngineers } from '@/hooks/useFieldEngineers';
+import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { db } from '@/firebase/config';
 import { useSiteActions } from '@/hooks/useSiteActions';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
@@ -235,6 +238,8 @@ function AdditionalDoDialog({ site, template, seq, onClose }: {
   const [qty, setQty] = useState<Record<string, string>>({});
   const [warehouseId, setWarehouseId] = useState('');
   const [saving, setSaving] = useState(false);
+  const { engineers } = useFieldEngineers();
+  const [engineerId, setEngineerId] = useState('');
 
   async function create() {
     if (!currentUser) return;
@@ -259,6 +264,14 @@ function AdditionalDoDialog({ site, template, seq, onClose }: {
         siteRep: null,
         additional: true,
       }, currentUser.uid, true);
+      // The FE does the receiving on this task, like Material Delivery.
+      const fe = engineers.find((e) => e.uid === engineerId);
+      if (fe) {
+        await updateDoc(doc(db, 'siteTasks', taskId), {
+          assignedTo: fe.uid, assignedToName: fe.displayName, assignedToCode: fe.engineerCode ?? null,
+          updatedAt: serverTimestamp(),
+        });
+      }
       showToast('Additional DO created', 'success');
       onClose();
     } catch (err) {
@@ -291,6 +304,12 @@ function AdditionalDoDialog({ site, template, seq, onClose }: {
           onChange={(e) => setWarehouseId(e.target.value)} disabled={saving}>
           <option value="">Select warehouse</option>
           {warehouses.filter((w) => !w.archived).map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+        </select>
+        <Label className="text-xs">Assign to Field Engineer</Label>
+        <select className="h-9 rounded border border-gray-200 px-2 text-sm" value={engineerId}
+          onChange={(e) => setEngineerId(e.target.value)} disabled={saving}>
+          <option value="">Not assigned yet</option>
+          {engineers.map((e) => <option key={e.uid} value={e.uid}>{e.displayName}{e.engineerCode ? ` (${e.engineerCode})` : ''}</option>)}
         </select>
         <div className="flex justify-end gap-2">
           <Button size="sm" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
