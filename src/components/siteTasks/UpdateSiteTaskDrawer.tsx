@@ -17,6 +17,8 @@ import { ChecklistItem } from '@/components/tasks/checklist/ChecklistItem';
 import { PhotoZone }     from '@/components/photos/PhotoZone';
 import { cn }            from '@/lib/utils';
 import { FieldBoqChecklist } from '@/components/siteTasks/FieldBoqChecklist';
+import { SignedDeliverySection } from '@/components/siteTasks/MaterialDeliveryChecklist';
+import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { deliveryChecklistEnabled, completedRows, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask, TaskStatus, CollectionType, SubtaskDefinition } from '@/types';
 
@@ -601,7 +603,7 @@ export function UpdateSiteTaskDrawer({
             <div>
               <p className="text-sm font-semibold text-gray-700 mb-2">Status</p>
               <div className="flex gap-2">
-                {UPDATE_STATUSES.map(({ key, label }) => (
+                {UPDATE_STATUSES.filter((st) => !(hasBoq && st.key === 'blocked')).map(({ key, label }) => (
                   <button
                     key={key}
                     type="button"
@@ -648,6 +650,16 @@ export function UpdateSiteTaskDrawer({
                     Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))),
                   )} filled)
                 </Button>
+                {/* Signed copy is uploaded here and saved straight onto the task. */}
+                <SignedDeliverySection
+                  photos={Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k)))}
+                  onPhotos={(k, urls) => {
+                    saveDeliveryChecklist(task, {}, { [k]: urls }, {})
+                      .catch((err) => showToast(err instanceof Error ? err.message : 'Could not save the signed copy', 'error'));
+                  }}
+                  canEdit disabled={submitting}
+                  taskCode={task.taskCode} taskId={task.id} siteCode={task.siteCode}
+                />
               </div>
             )}
 

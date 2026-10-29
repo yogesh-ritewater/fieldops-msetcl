@@ -56,6 +56,7 @@ export function FieldBoqChecklist({ task, open, onClose }: { task: SiteTask; ope
       onClose={() => { if (!busy) onClose(); }}
       orderedOnly={ordered}
       mode="field"
+      compact
       title={`${task.siteName} · ${task.taskCode}`}
       answers={answers}
       onAnswer={(k, v) => setEdits((p) => ({ ...p, [k]: v }))}
@@ -74,11 +75,11 @@ export function FieldBoqChecklist({ task, open, onClose }: { task: SiteTask; ope
             {completedRows(answers, photos)}/{getDeliveryItems().length} items filled · signed copy {hasSigned ? 'uploaded' : 'missing'}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex">
+            <Button type="button" size="sm" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
             <Button type="button" variant="outline" size="sm"
               onClick={() => { if (!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, surveyQty, new Date(), ordered))) showToast('Allow pop-ups to download the PDF', 'error'); }}>
               Download PDF
             </Button>
-            <Button type="button" size="sm" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
           </div>
         </div>
       )}

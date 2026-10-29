@@ -43,6 +43,8 @@ interface Props {
   docInfo: DeliveryPrintInfo;
   /** Additional DO: outside admin mode, show only items with a Modified-by-Admin quantity. */
   orderedOnly?: boolean;
+  /** FE task: no header PDF button, and the signed copy is uploaded on the task page. */
+  compact?: boolean;
   /** Bottom bar — e.g. the admin's Save button. Defaults to a Done button. */
   footer?: ReactNode;
 }
@@ -62,7 +64,7 @@ const cellInput =
 export function MaterialDeliveryChecklist(props: Props) {
   const {
     open, onClose, mode, title, answers, onAnswer, photos, onPhotos, surveyQty, surveyLoading,
-    showErrors, disabled, taskCode, taskId, footer, docInfo, orderedOnly,
+    showErrors, disabled, taskCode, taskId, footer, docInfo, orderedOnly, compact,
   } = props;
   const [printBlocked, setPrintBlocked] = useState(false);
   function generatePdf() {
@@ -194,13 +196,13 @@ export function MaterialDeliveryChecklist(props: Props) {
             <span className="hidden shrink-0 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-semibold text-brand-blue sm:inline">
               {done}/{rows.length} received
             </span>
-            <button
+            {!compact && <button
               type="button"
               onClick={generatePdf}
               className="flex shrink-0 items-center gap-1.5 rounded-lg bg-brand-blue px-3 py-2 text-xs font-medium text-white hover:bg-brand-blue/90"
             >
               <Printer className="h-4 w-4" /> <span className="hidden sm:inline">Generate</span> PDF
-            </button>
+            </button>}
           </div>
           {printBlocked && (
             <p className="bg-amber-50 px-4 py-2 text-xs text-amber-800">
@@ -292,48 +294,10 @@ export function MaterialDeliveryChecklist(props: Props) {
               })}
             </div>
 
-            {/* Signed delivery confirmation — the printed PDF, signed on paper
-                by the Substation In-charge, photographed or scanned back in. */}
-            <section className="ml-auto mt-3 w-full max-w-xl rounded-lg border border-gray-200 bg-white p-2.5">
-              <h3 className="text-sm font-semibold text-gray-900">Signed delivery confirmation</h3>
-              <p className="mb-2 text-xs text-gray-500">
-                Print the PDF, get it signed by the Substation In-charge, then upload a photo or scan of the signed copy.
-              </p>
-              <div className="grid gap-2 sm:grid-cols-2">
-                <div>
-                  <p className="mb-1 text-xs font-medium text-gray-600">Photo</p>
-                  {canEditField ? (
-                    <PhotoZone
-                      label="Signed copy photos"
-                      photos={photos[SIGNED_PHOTOS_KEY] ?? []}
-                      onPhotosChange={(urls) => onPhotos(SIGNED_PHOTOS_KEY, urls)}
-                      disabled={disabled}
-                      taskNum={taskCode}
-                      taskId={taskId}
-                      subtaskId="dl-signed"
-                      photoType="subtask"
-                    />
-                  ) : (photos[SIGNED_PHOTOS_KEY]?.length ? (
-                    <div className="flex flex-wrap gap-2">
-                      {(photos[SIGNED_PHOTOS_KEY] ?? []).map((url) => (
-                        <a key={url} href={url} target="_blank" rel="noopener noreferrer">
-                          <img src={url} alt="" className="h-24 w-24 rounded-md border border-gray-200 object-cover" />
-                        </a>
-                      ))}
-                    </div>
-                  ) : <p className="text-sm text-gray-400">Not uploaded yet.</p>)}
-                </div>
-                <div>
-                  <p className="mb-1 text-xs font-medium text-gray-600">Or scanned PDF</p>
-                  <SignedPdfAttach
-                    pdfs={photos[SIGNED_PDFS_KEY] ?? []}
-                    onChange={(urls) => onPhotos(SIGNED_PDFS_KEY, urls)}
-                    siteCode={docInfo.siteCode}
-                    readOnly={!canEditField || disabled}
-                  />
-                </div>
-              </div>
-            </section>
+            {!compact && (
+              <SignedDeliverySection photos={photos} onPhotos={onPhotos} canEdit={canEditField} disabled={disabled}
+                taskCode={taskCode} taskId={taskId} siteCode={docInfo.siteCode} />
+            )}
           </div>
 
           {/* Footer */}
@@ -415,5 +379,54 @@ export function MaterialDeliveryChecklist(props: Props) {
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  );
+}
+
+/** Signed delivery confirmation: the printed PDF, signed on paper and uploaded back. */
+export function SignedDeliverySection({ photos, onPhotos, canEdit, disabled, taskCode, taskId, siteCode }: {
+  photos: Record<string, string[]>; onPhotos: (key: string, urls: string[]) => void;
+  canEdit: boolean; disabled: boolean; taskCode: string; taskId: string; siteCode: string;
+}) {
+  return (
+      <section className="ml-auto mt-3 w-full max-w-xl rounded-lg border border-gray-200 bg-white p-2.5">
+        <h3 className="text-sm font-semibold text-gray-900">Signed delivery confirmation</h3>
+        <p className="mb-2 text-xs text-gray-500">
+          Print the PDF, get it signed by the Substation In-charge, then upload a photo or scan of the signed copy.
+        </p>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <div>
+            <p className="mb-1 text-xs font-medium text-gray-600">Photo</p>
+            {canEdit ? (
+              <PhotoZone
+                label="Signed copy photos"
+                photos={photos[SIGNED_PHOTOS_KEY] ?? []}
+                onPhotosChange={(urls) => onPhotos(SIGNED_PHOTOS_KEY, urls)}
+                disabled={disabled}
+                taskNum={taskCode}
+                taskId={taskId}
+                subtaskId="dl-signed"
+                photoType="subtask"
+              />
+            ) : (photos[SIGNED_PHOTOS_KEY]?.length ? (
+              <div className="flex flex-wrap gap-2">
+                {(photos[SIGNED_PHOTOS_KEY] ?? []).map((url) => (
+                  <a key={url} href={url} target="_blank" rel="noopener noreferrer">
+                    <img src={url} alt="" className="h-24 w-24 rounded-md border border-gray-200 object-cover" />
+                  </a>
+                ))}
+              </div>
+            ) : <p className="text-sm text-gray-400">Not uploaded yet.</p>)}
+          </div>
+          <div>
+            <p className="mb-1 text-xs font-medium text-gray-600">Or scanned PDF</p>
+            <SignedPdfAttach
+              pdfs={photos[SIGNED_PDFS_KEY] ?? []}
+              onChange={(urls) => onPhotos(SIGNED_PDFS_KEY, urls)}
+              siteCode={siteCode}
+              readOnly={!canEdit || disabled}
+            />
+          </div>
+        </div>
+      </section>
   );
 }
