@@ -78,7 +78,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
       footer={(
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <p className="text-xs text-gray-500 sm:mr-auto">
-            {completedRows(answers, photos, false)}/{getDeliveryItems().length} items filled · signed copy {hasSigned ? 'uploaded' : 'missing'}
+            {completedRows(answers, photos, true, false)}/{getDeliveryItems().length} items filled · signed copy {hasSigned ? 'uploaded' : 'missing'}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex">
             {!readOnly && <Button type="button" size="sm" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>}

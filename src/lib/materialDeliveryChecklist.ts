@@ -158,12 +158,13 @@ export function surveyQuantities(survey: SurveyReport | null): Record<string, st
 export function completedRows(
   answers: Record<string, string | undefined>,
   photos: Record<string, string[] | undefined>,
-  /** FE receive form: only the received quantity is needed (no photo / serial). */
   photoRequired = true,
+  /** FE receive form: serial optional (photo still required). */
+  serialRequired = photoRequired,
 ): number {
   return getDeliveryItems().filter((item) =>
     !!answers[answerKey(item.key, 'received')]?.trim()
-    && (!photoRequired || item.serial !== 'required' || !!answers[answerKey(item.key, 'serial')]?.trim())
+    && (!serialRequired || item.serial !== 'required' || !!answers[answerKey(item.key, 'serial')]?.trim())
     && (!photoRequired || !!photos[photoKey(item.key)]?.length)).length;
 }
 
