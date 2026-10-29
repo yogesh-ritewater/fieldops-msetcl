@@ -135,6 +135,17 @@ export function SiteTaskDetailDrawer({
     currentUser ? { uid: currentUser.uid, role: currentUser.role } : null,
     hasBoqChecklist && boqOpen,
   );
+  // Modified by Admin starts pre-filled with the survey quantity (editable).
+  // Not on an Additional DO, where only the items the admin orders get one.
+  const boqShown: Record<string, string> = { ...boqAnswers };
+  if (!dispatchOrder?.additional) {
+    for (const it of getDeliveryItems()) {
+      const mk = answerKey(it.key, 'modified');
+      if ((boqShown[mk] ?? '').trim()) continue;
+      const sv = (boqShown[answerKey(it.key, 'survey')] ?? '').trim() || (boqSurvey.quantities[it.key] ?? '');
+      if (sv) boqShown[mk] = sv;
+    }
+  }
 
   function openBoq() {
     if (!task) return;
@@ -152,7 +163,7 @@ export function SiteTaskDetailDrawer({
     setBoqSaving(true);
     try {
       const stored = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value]));
-      const n = await saveDeliveryChecklist(task, logChangedRemarks(stored, boqAnswers, 'admin', currentUser?.name ?? 'Admin'), boqPhotos, boqSurvey.quantities);
+      const n = await saveDeliveryChecklist(task, logChangedRemarks(stored, boqShown, 'admin', currentUser?.name ?? 'Admin'), boqPhotos, boqSurvey.quantities);
       showToast(n ? 'Bill of Quantity saved' : 'No changes to save', 'success');
       setBoqOpen(false);
     } catch (err) {
@@ -893,7 +904,7 @@ export function SiteTaskDetailDrawer({
             mode={isReadOnly ? 'view' : 'admin'}
             orderedOnly={dispatchOrder?.additional ?? false}
             title={`${task.siteName ?? task.siteCode} · ${task.taskCode}`}
-            answers={boqAnswers}
+            answers={boqShown}
             onAnswer={(k, v) => setBoqAnswers((prev) => ({ ...prev, [k]: v }))}
             photos={boqPhotos}
             onPhotos={(k, urls) => setBoqPhotos((prev) => ({ ...prev, [k]: urls }))}
