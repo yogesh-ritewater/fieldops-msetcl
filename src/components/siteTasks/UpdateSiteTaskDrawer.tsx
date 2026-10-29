@@ -217,6 +217,24 @@ function AwaitingApprovalView({ task }: { task: SiteTask }) {
  * When showWhen is set, the subtask is visible only when the trigger subtask's
  * current answer matches showWhen.value (case-insensitive, trimmed).
  */
+/**
+ * Material Delivery stage display (not clickable): In Progress until the FE
+ * submits, then Submit for Approval turns green.
+ */
+function BoqStageIndicator({ submitted }: { submitted: boolean }) {
+  return (
+    <div>
+      <p className="text-sm font-semibold text-gray-700 mb-2">Status</p>
+      <div className="flex gap-2">
+        <div className={cn('flex-1 rounded-md border px-2 py-2 text-center text-sm font-medium',
+          submitted ? 'border-gray-200 bg-white text-gray-400' : 'border-brand-blue bg-brand-blue text-white')}>In Progress</div>
+        <div className={cn('flex-1 rounded-md border px-2 py-2 text-center text-sm font-medium',
+          submitted ? 'border-green-600 bg-green-600 text-white' : 'border-gray-200 bg-white text-gray-400')}>Submit for Approval</div>
+      </div>
+    </div>
+  );
+}
+
 function isSubtaskVisible(
   subtask: SubtaskDefinition,
   answers: Record<string, string>,
@@ -557,6 +575,7 @@ export function UpdateSiteTaskDrawer({
           {/* ── Completed/Pending-approval: read-only view  /  Editable form ── */}
           {isReadOnly ? (
             <div className="flex-1 overflow-y-auto mt-4">
+              {hasBoq && !isCompleted && <div className="mb-4 px-5"><BoqStageIndicator submitted /></div>}
               {isCompleted ? <CompletedTaskView task={task} /> : <AwaitingApprovalView task={task} />}
             </div>
           ) : (
@@ -606,10 +625,11 @@ export function UpdateSiteTaskDrawer({
             </div>
 
             {/* Status selector */}
-            <div className={hasBoq ? 'hidden' : undefined}>
+            {hasBoq ? <BoqStageIndicator submitted={false} /> : (
+            <div>
               <p className="text-sm font-semibold text-gray-700 mb-2">Status</p>
               <div className="flex gap-2">
-                {UPDATE_STATUSES.filter((st) => !(hasBoq && st.key === 'blocked')).map(({ key, label }) => (
+                {UPDATE_STATUSES.map(({ key, label }) => (
                   <button
                     key={key}
                     type="button"
@@ -626,6 +646,7 @@ export function UpdateSiteTaskDrawer({
                 ))}
               </div>
             </div>
+            )}
 
             {/* Blocked reason */}
             {status === 'blocked' && (
@@ -758,7 +779,7 @@ export function UpdateSiteTaskDrawer({
               <p className="mb-2 text-center text-xs text-amber-700">Fill every BOQ item and upload the signed copy to submit for approval.</p>
             )}
             <Button
-              className={cn('w-full', hasBoq && 'bg-green-600 hover:bg-green-700')}
+              className="w-full"
               onClick={handleSubmit}
               disabled={submitting || !boqReady}
             >
@@ -772,7 +793,7 @@ export function UpdateSiteTaskDrawer({
                     : 'Submitting…'}
                 </span>
               ) : isOnline ? (
-                hasBoq ? 'Submit for Approval' : 'Submit Update'
+                'Submit Update'
               ) : (
                 'Save Offline'
               )}
