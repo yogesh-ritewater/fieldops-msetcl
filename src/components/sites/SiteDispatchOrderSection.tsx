@@ -5,7 +5,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/components/ui/toast';
 import { useAuthStore } from '@/store/authStore';
-import { useUserStore } from '@/store/userStore';
 import { useWarehouses } from '@/hooks/useWarehouses';
 import { deleteDispatchOrder, saveDispatchOrder, useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -82,14 +81,14 @@ export function TaskDispatchOrders({ task, templates }: { task: SiteTask; templa
 
 function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask }) {
   const { currentUser } = useAuthStore();
-  const { users } = useUserStore();
   const { warehouses } = useWarehouses();
   const { showToast } = useToast();
   const { order, loading } = useSiteDispatchOrder(boqTask.id);
 
   const [editing, setEditing] = useState(false);
   const [warehouseId, setWarehouseId] = useState('');
-  const [siteRepUid, setSiteRepUid] = useState(NONE);
+  const [feUid, setFeUid] = useState(NONE);
+  const { engineers } = useFieldEngineers();
   const [saving, setSaving] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
@@ -112,12 +111,11 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
     editing && !!boqTask,
   );
 
-  const siteReps = users.filter((u) => u.role === 'site_rep' && u.active);
   const warehouseOptions = warehouses.filter((w) => !w.archived || w.id === order?.warehouseId);
 
   function startEdit() {
     setWarehouseId(order?.warehouseId ?? '');
-    setSiteRepUid(order?.siteRepUid ?? NONE);
+    setFeUid(boqTask.assignedTo ?? NONE);
     setEditing(true);
   }
 
@@ -125,16 +123,24 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
     if (!currentUser) return;
     const wh = warehouses.find((w) => w.id === warehouseId);
     if (!wh) { showToast('Select a warehouse', 'error'); return; }
-    const rep = siteReps.find((u) => u.id === siteRepUid);
+    const fe = engineers.find((e) => e.uid === feUid);
     setSaving(true);
     try {
       await saveDispatchOrder({
         site: { id: site.id, siteCode: site.siteCode, siteName: site.siteName, city: site.city, projectName: site.projectName },
         task: { id: boqTask.id, taskCode: boqTask.taskCode },
         warehouse: { id: wh.id, name: wh.name },
-        siteRep: rep ? { uid: rep.id, name: rep.name } : null,
+        // The FE now receives the material; an older DO keeps its Site Representative.
+        siteRep: order?.siteRepUid ? { uid: order.siteRepUid, name: order.siteRepName ?? '' } : null,
         additional: !isMaterialDeliveryTask(boqTask),
       }, currentUser.uid, !order);
+      // The chosen FE is the task's assignee — they fill the receive form in it.
+      if (fe && fe.uid !== boqTask.assignedTo) {
+        await updateDoc(doc(db, 'siteTasks', boqTask.id), {
+          assignedTo: fe.uid, assignedToName: fe.displayName, assignedToCode: fe.engineerCode ?? null,
+          updatedAt: serverTimestamp(),
+        });
+      }
       // Copy the survey quantities onto the checklist (only cells not yet set).
       if (boqTask && !survey.loading) {
         await saveDeliveryChecklist(boqTask, {}, {}, survey.quantities);
@@ -177,17 +183,14 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
             )}
           </div>
           <div className="flex flex-col gap-1.5">
-            <Label>Site Representative</Label>
-            <Select value={siteRepUid} onValueChange={setSiteRepUid}>
-              <SelectTrigger disabled={saving}><SelectValue placeholder="Select a Site Representative" /></SelectTrigger>
+            <Label>Field Engineer (receives the material)</Label>
+            <Select value={feUid} onValueChange={setFeUid}>
+              <SelectTrigger disabled={saving}><SelectValue placeholder="Select a Field Engineer" /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={NONE}>Not assigned yet</SelectItem>
-                {siteReps.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+                {engineers.map((e) => <SelectItem key={e.uid} value={e.uid}>{e.displayName}{e.engineerCode ? ` (${e.engineerCode})` : ''}</SelectItem>)}
               </SelectContent>
             </Select>
-            {siteReps.length === 0 && (
-              <p className="text-xs text-gray-400">No Site Representative accounts yet — add one in Engineers → Add User.</p>
-            )}
           </div>
           {!boqTask && (
             <p className="rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
@@ -206,7 +209,7 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
           <Truck className="mt-0.5 h-5 w-5 shrink-0 text-brand-blue" />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-medium text-gray-900">From: {order.warehouseName}</p>
-            <p className="text-xs text-gray-500">Site Representative: {order.siteRepName ?? 'Not assigned yet'}</p>
+            <p className="text-xs text-gray-500">Field Engineer: {boqTask.assignedToName ?? 'Not assigned yet'}</p>
             <p className="text-xs text-gray-400">Created {formatDate(order.createdAt)}{order.taskCode ? ` · ${order.taskCode}` : ''}</p>
           </div>
           {confirmDelete ? (
@@ -230,7 +233,7 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
           onClick={startEdit}
           className="w-full rounded-lg border border-dashed border-gray-300 px-3 py-3 text-sm text-gray-500 hover:border-brand-blue hover:text-brand-blue"
         >
-          + Create Dispatch Order (assign warehouse & Site Representative)
+          + Create Dispatch Order (assign warehouse & Field Engineer)
         </button>
       )}
     </div>
