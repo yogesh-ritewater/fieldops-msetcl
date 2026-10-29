@@ -46,7 +46,7 @@ import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { TaskDispatchOrders } from '@/components/sites/SiteDispatchOrderSection';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
-  getDeliveryItems, completedRows, dispatchOrdersEnabled, logChangedRemarks, deliveryChecklistEnabled, isDeliveryKey,
+  getDeliveryItems, answerKey, completedRows, dispatchOrdersEnabled, logChangedRemarks, deliveryChecklistEnabled, isDeliveryKey,
 } from '@/lib/materialDeliveryChecklist';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
