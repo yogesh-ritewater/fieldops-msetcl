@@ -82,9 +82,9 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                 <p className="truncate text-xs text-gray-500">{task.siteName} · {task.taskCode}</p>
               </div>
             </div>
-            <div className="flex-1 overflow-y-auto p-2">
+            <div className="flex-1 overflow-y-auto px-2 pb-2">
               <table className="w-full border-collapse bg-white text-sm">
-                <thead className="sticky top-0 bg-gray-100 text-xs text-gray-600">
+                <thead className="sticky top-0 z-10 bg-gray-100 text-xs text-gray-600 shadow-[0_1px_0_#e5e7eb]">
                   <tr>
                     <th className="border border-gray-200 px-2 py-2 text-left">Item</th>
                     <th className="w-[26%] border border-gray-200 px-2 py-2 text-right">Warehouse Dispatch Qty</th>
