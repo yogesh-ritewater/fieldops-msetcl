@@ -440,8 +440,11 @@ export function UpdateSiteTaskDrawer({
   }
 
   // ── handleSubmit ─────────────────────────────────────────────────────────────
-  async function handleSubmit() {
-    if (!currentUser) return;
+  async function handleSubmit(
+    /** Material Delivery: the BOQ answers/photos just saved from the table (the task prop may lag). */
+    boq?: { answers: Record<string, string>; photos: Record<string, string[]> },
+  ): Promise<boolean> {
+    if (!currentUser) return false;
 
     // ── Validation ──────────────────────────────────────────────────────────────
     let valid = true;
@@ -454,7 +457,8 @@ export function UpdateSiteTaskDrawer({
       setBlockedError(false);
     }
 
-    if (status === 'pending_approval') {
+    // Material Delivery is just the BOQ list: no checklist / proof-of-work photos to require.
+    if (status === 'pending_approval' && !hasBoq) {
       const missingRequired =
         subtasks.filter((s) => {
           if (!isSubtaskVisible(s, answers)) return false; // hidden subtasks are never required
@@ -493,7 +497,7 @@ export function UpdateSiteTaskDrawer({
       }
     }
 
-    if (!valid) return;
+    if (!valid) return false;
 
     // ── Build subtaskAnswers map — hidden subtasks are excluded from the write ───
     // The answers state is NOT cleared when a subtask hides (the engineer may
@@ -508,8 +512,10 @@ export function UpdateSiteTaskDrawer({
     }
     // Keep the BOQ checklist (saved separately) — this write replaces the whole map.
     for (const [k, v] of Object.entries(task.subtaskAnswers ?? {})) if (isDeliveryKey(k)) subtaskAnswers[k] = v;
-    const photosToWrite: Record<string, string[]> = { ...subtaskPhotos, ...boqPhotos };
+    if (boq) for (const [k, v] of Object.entries(boq.answers)) if (isDeliveryKey(k) && v.trim()) subtaskAnswers[k] = { value: v.trim(), type: 'text' };
+    const photosToWrite: Record<string, string[]> = { ...subtaskPhotos, ...boqPhotos, ...(boq?.photos ?? {}) };
 
+    let ok = false;
     setSubmitting(true);
 
     // ── OFFLINE PATH — queue for later sync ──────────────────────────────────────
@@ -540,13 +546,14 @@ export function UpdateSiteTaskDrawer({
         });
 
         showToast('Saved offline — will sync when you reconnect', 'success');
+        ok = true;
         onClose();
       } catch {
         showToast('Failed to save offline. Please try again.', 'error');
       } finally {
         setSubmitting(false);
       }
-      return;
+      return ok;
     }
 
     // ── ONLINE PATH — write to Firestore immediately ─────────────────────────────
@@ -568,6 +575,7 @@ export function UpdateSiteTaskDrawer({
       });
 
       showToast('Task updated successfully', 'success');
+      ok = true;
       // Material Delivery stays open: it switches to the view-only (awaiting approval) screen.
       if (!hasBoq) onClose();
     } catch {
@@ -575,6 +583,7 @@ export function UpdateSiteTaskDrawer({
     } finally {
       setSubmitting(false);
     }
+    return ok;
   }
 
   const isCompleted        = task.status === 'completed';
@@ -586,8 +595,13 @@ export function UpdateSiteTaskDrawer({
   return (
     <>
       {ToastComponent}
-      {hasBoq && <FieldBoqChecklist task={task} open={open && boqOpen} onClose={() => setBoqOpen(false)} readOnly={isReadOnly} />}
-      <Sheet open={open && !boqOpen} onOpenChange={(o) => { if (!o && !submitting) onClose(); }}>
+      {/* Material Delivery (editable): opens straight on the BOQ list, which has the Submit button. */}
+      {hasBoq && (
+        <FieldBoqChecklist task={task} open={open && (boqOpen || !isReadOnly)} readOnly={isReadOnly}
+          onClose={() => { if (isReadOnly) setBoqOpen(false); else onClose(); }}
+          onSubmit={isReadOnly ? undefined : (a, p) => handleSubmit({ answers: a, photos: p })} />
+      )}
+      <Sheet open={open && !boqOpen && !(hasBoq && !isReadOnly)} onOpenChange={(o) => { if (!o && !submitting) onClose(); }}>
         <SheetContent side="bottom" className="flex flex-col" aria-describedby={undefined}>
           {/* Header */}
           <SheetHeader className="mb-0">
@@ -813,7 +827,7 @@ export function UpdateSiteTaskDrawer({
             )}
             <Button
               className="w-full"
-              onClick={handleSubmit}
+              onClick={() => { void handleSubmit(); }}
               disabled={submitting || !boqReady}
             >
               {submitting ? (

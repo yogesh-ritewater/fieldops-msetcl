@@ -21,10 +21,12 @@ import type { SiteTask } from '@/types';
  * Site Representative used to fill: Received Quantity, Serial No. (scanner),
  * photos, remarks and the signed copy. Saved onto the task itself.
  */
-export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
+export function FieldBoqChecklist({ task, open, onClose, readOnly = false, onSubmit }: {
   task: SiteTask; open: boolean; onClose: () => void;
   /** Submitted / approved: view only, no Save. */
   readOnly?: boolean;
+  /** Material Delivery opens straight on this table: Submit sends it for approval. */
+  onSubmit?: (answers: Record<string, string>, photos: Record<string, string[]>) => Promise<boolean>;
 }) {
   const { showToast } = useToast();
   const { order } = useSiteDispatchOrder(task.id);
@@ -70,9 +72,32 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
       const n = await saveFieldDeliveryChecklist(task, answers, photos);
       setEdits({}); setPhotoEdits({});
       showToast(n ? 'Saved' : 'Nothing new to save', 'success');
-      onClose();
+      if (!onSubmit) onClose();
     } catch (err) {
       showToast(err instanceof Error ? err.message : 'Could not save', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // What still blocks Submit: ordered items (survey / admin qty) need a received
+  // quantity, and 'Serial required' items their serial no.
+  const v = (k: string) => (answers[k] ?? '').trim();
+  const ordered_ = getDeliveryItems().filter((it) => v(answerKey(it.key, 'survey')) || v(answerKey(it.key, 'modified')));
+  const noQty = ordered_.find((it) => !v(answerKey(it.key, 'received')));
+  const noSerial = ordered_.find((it) => it.serial === 'required' && !v(answerKey(it.key, 'serial')));
+  const submitProblem = noQty ? `Enter the received quantity for "${noQty.label}".`
+    : noSerial ? `Enter the serial no. for "${noSerial.label}".`
+    : !getDeliveryItems().some((it) => v(answerKey(it.key, 'received'))) ? 'Enter the received quantities.'
+    : null;
+  async function submit() {
+    if (!onSubmit || submitProblem) return;
+    setBusy(true);
+    try {
+      await saveFieldDeliveryChecklist(task, answers, photos);
+      if (await onSubmit(answers, photos)) { setEdits({}); setPhotoEdits({}); }
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not submit', 'error');
     } finally {
       setBusy(false);
     }
@@ -148,6 +173,14 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                   Download PDF
                 </Button>
               </div>
+              {onSubmit && (
+                <>
+                  {submitProblem && <p className="text-center text-xs text-amber-700">{submitProblem}</p>}
+                  <Button type="button" className="w-full bg-green-600 hover:bg-green-700" onClick={submit} disabled={busy || !!submitProblem}>
+                    {busy ? 'Submitting…' : 'Submit for Approval'}
+                  </Button>
+                </>
+              )}
             </div>
             {serialItem && (
               <div className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setSerialItem(null)}>
