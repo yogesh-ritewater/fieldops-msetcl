@@ -50,7 +50,12 @@ export function WarehouseDashboardPage() {
             <div key={o.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
               <Truck className="h-5 w-5 shrink-0 text-brand-blue" />
               <div className="min-w-0 flex-1">
-                <p className="font-mono text-xs font-bold text-gray-900">{o.taskCode ?? o.siteCode}{o.additional && <span className="ml-2 rounded bg-purple-100 px-1.5 font-sans text-purple-700">Additional DO</span>}</p>
+                <p className="font-mono text-xs font-bold text-gray-900">{o.taskCode ?? o.siteCode}{o.additional && <span className="ml-2 rounded bg-purple-100 px-1.5 font-sans text-purple-700">Additional DO</span>}
+                  {/* Status: Dispatched once a dispatch date is set, else pending. */}
+                  {o.dispatchDate
+                    ? <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 font-sans text-green-700">✓ Dispatched</span>
+                    : <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 font-sans text-amber-700">Pending dispatch</span>}
+                </p>
                 <p className="font-semibold text-gray-900">{o.siteName}</p>
                 <p className="flex flex-wrap gap-x-3 text-xs text-gray-500">
                   {o.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{o.city}</span>}
