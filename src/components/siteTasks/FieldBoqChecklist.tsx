@@ -93,7 +93,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                     <th className="border border-gray-200 px-2 py-2 text-left">Item</th>
                     <th className="w-[15%] border border-gray-200 px-1 py-2 text-center">WH Qty</th>
                     <th className="w-[18%] border border-gray-200 px-1 py-2 text-center">Received</th>
-                    <th className="w-[24%] border border-gray-200 px-1 py-2 text-center">Remarks</th>
+                    <th className="w-[17%] border border-gray-200 px-1 py-2 text-center">Remarks</th>
                     <th className="w-10 border border-gray-200 px-1 py-2 text-center">Photo</th>
                   </tr>
                 </thead>
@@ -236,7 +236,7 @@ function FieldRow({ index, label, unit, dispatched, received, onReceived, remark
         <td className="border border-gray-200 px-1 py-1 align-middle">
           {/* Tap to see all remarks and add one (pop-up). Shows the latest. */}
           <button type="button" onClick={onRemarks} disabled={disabled}
-            className="flex h-9 w-full items-center rounded border border-gray-300 px-1.5 text-left text-xs text-gray-700">
+            className="flex h-8 w-full items-center rounded border border-gray-300 px-1 text-left text-[11px] leading-tight text-gray-700">
             <span className="line-clamp-2">{remarks || <span className="text-gray-400">Add…</span>}</span>
           </button>
         </td>
