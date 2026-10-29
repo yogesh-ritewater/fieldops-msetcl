@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowLeft } from 'lucide-react';
-// import { Camera } from 'lucide-react'; // item photos — off for now
+import { ArrowLeft, Camera } from 'lucide-react';
 import { PhotoZone } from '@/components/photos/PhotoZone';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -87,8 +86,10 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                 <thead className="sticky top-0 z-10 bg-gray-100 text-xs text-gray-600 shadow-[0_1px_0_#e5e7eb]">
                   <tr>
                     <th className="border border-gray-200 px-2 py-2 text-left">Item</th>
-                    <th className="w-[26%] border border-gray-200 px-2 py-2 text-right">Warehouse Dispatch Qty</th>
-                    <th className="w-[26%] border border-gray-200 px-2 py-2 text-right">Received Qty</th>
+                    <th className="w-[15%] border border-gray-200 px-1 py-2 text-center">WH Qty</th>
+                    <th className="w-[18%] border border-gray-200 px-1 py-2 text-center">Received</th>
+                    <th className="w-[24%] border border-gray-200 px-1 py-2 text-center">Remarks</th>
+                    <th className="w-10 border border-gray-200 px-1 py-2 text-center">Photo</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -100,6 +101,8 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                         dispatched={answers[answerKey(it.key, 'warehouse')] ?? ''}
                         received={answers[answerKey(it.key, 'received')] ?? ''}
                         onReceived={(v) => setEdits((p) => ({ ...p, [answerKey(it.key, 'received')]: v }))}
+                        remarks={answers[answerKey(it.key, 'remarks')] ?? ''}
+                        onRemarks={(v) => setEdits((p) => ({ ...p, [answerKey(it.key, 'remarks')]: v }))}
                         photoCount={n} disabled={busy}
                         photoZone={(
                           <PhotoZone label={`Photos — ${it.label}`} photos={photos[pk] ?? []}
@@ -167,34 +170,40 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
   );
 }
 
-/** One table row; the item's photos open under it (a photo is needed for the item to count). */
-function FieldRow({ index, label, unit, dispatched, received, onReceived, photoCount, disabled, photoZone }: {
+/** One table row. Photos: a small camera button; tapping it opens the uploader under the row. */
+function FieldRow({ index, label, unit, dispatched, received, onReceived, remarks, onRemarks, photoCount, disabled, photoZone }: {
   index: number; label: string; unit: string; dispatched: string; received: string;
-  onReceived: (v: string) => void; photoCount: number; disabled: boolean; photoZone: React.ReactNode;
+  onReceived: (v: string) => void; remarks: string; onRemarks: (v: string) => void;
+  photoCount: number; disabled: boolean; photoZone: React.ReactNode;
 }) {
-  // Item photos are off for now (see the commented button below).
-  const [showPhotos] = useState(false);
-  void photoCount;
+  const [showPhotos, setShowPhotos] = useState(false);
+  const cellInput = 'h-9 w-full rounded border border-gray-300 px-1.5 text-sm focus:border-brand-blue focus:outline-none';
   return (
     <>
       <tr>
-        <td className="border border-gray-200 px-2 py-1.5 align-top">
+        <td className="border border-gray-200 px-2 py-1.5 align-middle">
           <p className="font-medium text-gray-900">{index}. {label} <span className="text-xs font-normal text-gray-400">({unit})</span></p>
-          {/* Item photos — off for now, keep for later.
-          <button type="button" onClick={() => setShowPhotos((v) => !v)}
-            className={`mt-1 inline-flex items-center gap-1 text-xs ${photoCount ? 'text-green-700' : 'text-brand-blue'}`}>
-            <Camera className="h-3.5 w-3.5" /> {photoCount ? `${photoCount} photo${photoCount > 1 ? 's' : ''}` : 'Add photo'}
-          </button>
-          */}
         </td>
-        <td className="border border-gray-200 bg-gray-100 px-2 py-1.5 text-right align-top font-semibold text-gray-700">{dispatched || '—'}</td>
-        <td className="border border-gray-200 px-1 py-1 align-top">
+        <td className="border border-gray-200 bg-gray-100 px-1 py-1.5 text-center align-middle font-semibold text-gray-700">{dispatched || '—'}</td>
+        <td className="border border-gray-200 px-1 py-1 align-middle">
           <input inputMode="decimal" value={received} disabled={disabled} onChange={(e) => onReceived(e.target.value)}
-            className="h-9 w-full rounded border border-gray-300 px-2 text-right text-sm focus:border-brand-blue focus:outline-none" />
+            className={`${cellInput} text-center`} />
+        </td>
+        <td className="border border-gray-200 px-1 py-1 align-middle">
+          <input value={remarks} disabled={disabled} onChange={(e) => onRemarks(e.target.value)} className={cellInput} />
+        </td>
+        <td className="border border-gray-200 px-1 py-1 text-center align-middle">
+          <button type="button" onClick={() => setShowPhotos((v) => !v)} aria-label="Photos"
+            className={`relative inline-flex h-9 w-9 items-center justify-center rounded-lg border ${showPhotos ? 'border-brand-blue bg-blue-50' : 'border-gray-200'} ${photoCount ? 'text-green-700' : 'text-brand-blue'}`}>
+            <Camera className="h-4 w-4" />
+            {photoCount > 0 && (
+              <span className="absolute -right-1.5 -top-1.5 min-w-[18px] rounded-full bg-green-600 px-1 text-[10px] font-bold leading-[18px] text-white">{photoCount}</span>
+            )}
+          </button>
         </td>
       </tr>
       {showPhotos && (
-        <tr><td colSpan={3} className="border border-gray-200 bg-gray-50 p-2">{photoZone}</td></tr>
+        <tr><td colSpan={5} className="border border-gray-200 bg-gray-50 p-2">{photoZone}</td></tr>
       )}
     </>
   );
