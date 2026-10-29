@@ -14,7 +14,7 @@ import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { useSiteActions } from '@/hooks/useSiteActions';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
-import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
+import { clearDeliveryProgress, saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { ADDITIONAL_DO_TEMPLATE, answerKey, deliveryChecklistEnabled, isMaterialDeliveryTask } from '@/lib/materialDeliveryChecklist';
 import { formatDate } from '@/lib/taskUtils';
 import { useSiteTasks } from '@/hooks/useSiteTasks';
@@ -126,6 +126,8 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
     const fe = engineers.find((e) => e.uid === feUid);
     setSaving(true);
     try {
+      // New DO = fresh delivery: drop the previous round's filled cells first.
+      if (!order) await clearDeliveryProgress(boqTask);
       await saveDispatchOrder({
         site: { id: site.id, siteCode: site.siteCode, siteName: site.siteName, city: site.city, projectName: site.projectName },
         task: { id: boqTask.id, taskCode: boqTask.taskCode },

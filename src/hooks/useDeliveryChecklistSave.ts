@@ -1,6 +1,6 @@
 import { doc, updateDoc, FieldPath, deleteField, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/firebase/config';
-import { getDeliveryItems, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
+import { getDeliveryItems, answerKey, isDeliveryKey, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask } from '@/types';
 
 /**
@@ -94,4 +94,23 @@ export async function saveFieldDeliveryChecklist(
     await updateDoc(doc(db, 'siteTasks', task.id), { status: 'in_progress', updatedAt: serverTimestamp() });
   }
   return saveDeliveryChecklist(task, answers, photos, {});
+}
+
+/**
+ * A new Dispatch Order starts a fresh delivery: clears the previous round's
+ * warehouse / received / serial / remarks cells, item photos and signed copy.
+ * Survey and Modified-by-Admin quantities are kept. Admin only.
+ */
+export async function clearDeliveryProgress(task: Pick<SiteTask, 'id' | 'subtaskAnswers' | 'subtaskPhotos'>): Promise<void> {
+  const writes: unknown[] = [];
+  const keep = (k: string) => k.endsWith(':survey') || k.endsWith(':modified');
+  for (const k of Object.keys(task.subtaskAnswers ?? {})) {
+    if (isDeliveryKey(k) && !keep(k)) writes.push(new FieldPath('subtaskAnswers', k), deleteField());
+  }
+  for (const k of Object.keys(task.subtaskPhotos ?? {})) {
+    if (isDeliveryKey(k) || k === SIGNED_PHOTOS_KEY || k === SIGNED_PDFS_KEY) writes.push(new FieldPath('subtaskPhotos', k), deleteField());
+  }
+  if (writes.length === 0) return;
+  const [first, firstValue, ...rest] = writes;
+  await updateDoc(doc(db, 'siteTasks', task.id), first as FieldPath, firstValue, ...rest, 'updatedAt', serverTimestamp());
 }
