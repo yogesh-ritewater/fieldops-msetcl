@@ -145,13 +145,19 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
       }
       // Copy the survey quantities onto the checklist (only cells not yet set).
       if (boqTask && !survey.loading) {
-        // New DO: Modified by Admin starts as the survey quantity (saved, so the
-        // warehouse and FE see it straight away). The admin can still change it.
+        // Saving the DO fills Modified by Admin, Warehouse Dispatch and Received
+        // with the survey quantity (only cells still empty). Each user then edits
+        // just their own column (admin / warehouse / FE).
         const modified: Record<string, string> = {};
-        if (!order && isMaterialDeliveryTask(boqTask)) {
+        if (isMaterialDeliveryTask(boqTask)) {
           for (const [key, q] of Object.entries(survey.quantities)) {
-            const mk = answerKey(key, 'modified');
-            if (q && !(boqTask.subtaskAnswers?.[mk]?.value ?? '').trim()) modified[mk] = q;
+            if (!q) continue;
+            for (const f of ['modified', 'warehouse', 'received'] as const) {
+              const k = answerKey(key, f);
+              // A new DO has just cleared warehouse/received (boqTask is the pre-clear copy).
+              const had = (f !== 'modified' && !order) ? '' : (boqTask.subtaskAnswers?.[k]?.value ?? '').trim();
+              if (!had) modified[k] = q;
+            }
           }
         }
         await saveDeliveryChecklist(boqTask, modified, {}, survey.quantities);
