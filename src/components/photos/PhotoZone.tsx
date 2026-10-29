@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Camera, X, Loader2 } from 'lucide-react';
+import { Camera, Image as ImageIcon, X, Loader2 } from 'lucide-react';
 import { uploadToCloudinary } from '@/utils/uploadToCloudinary';
 import { _emitToast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
@@ -45,6 +45,7 @@ export function PhotoZone({
   photoType,
 }: PhotoZoneProps) {
   const fileInputRef      = useRef<HTMLInputElement>(null);
+  const galleryInputRef   = useRef<HTMLInputElement>(null);
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
 
   // ── Refs kept current so async upload callbacks never close over stale values ──
@@ -228,14 +229,25 @@ export function PhotoZone({
               : 'border-gray-200 bg-gray-50 hover:border-gray-300',
           )}
         >
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="flex w-full items-center justify-center gap-2 py-3 text-xs font-medium text-brand-blue hover:text-brand-blue/80 transition-colors"
-          >
-            <Camera className="h-4 w-4" />
-            {isEmpty ? 'Add Photo' : 'Add More'}
-          </button>
+          {/* Camera (opens the camera) and Gallery (pick existing photos). */}
+          <div className="grid grid-cols-2 divide-x divide-gray-200">
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 py-3 text-xs font-medium text-brand-blue hover:text-brand-blue/80 transition-colors"
+            >
+              <Camera className="h-4 w-4" />
+              Camera
+            </button>
+            <button
+              type="button"
+              onClick={() => galleryInputRef.current?.click()}
+              className="flex w-full items-center justify-center gap-2 py-3 text-xs font-medium text-brand-blue hover:text-brand-blue/80 transition-colors"
+            >
+              <ImageIcon className="h-4 w-4" />
+              {isEmpty ? 'Gallery' : 'Add more'}
+            </button>
+          </div>
         </div>
       )}
 
@@ -252,6 +264,14 @@ export function PhotoZone({
         type="file"
         accept="image/*"
         capture="environment"
+        multiple
+        className="hidden"
+        onChange={handleFileChange}
+      />
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
         multiple
         className="hidden"
         onChange={handleFileChange}
