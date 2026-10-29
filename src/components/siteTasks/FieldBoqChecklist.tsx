@@ -62,7 +62,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
       onClose={() => { if (!busy) onClose(); }}
       orderedOnly={ordered}
       mode={readOnly ? 'view' : 'field'}
-      compact
+      compact={!readOnly}
       title={`${task.siteName} · ${task.taskCode}`}
       answers={answers}
       onAnswer={(k, v) => setEdits((p) => ({ ...p, [k]: v }))}
