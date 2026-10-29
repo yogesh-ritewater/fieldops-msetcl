@@ -281,7 +281,9 @@ export function UpdateSiteTaskDrawer({
   const [boqOpen, setBoqOpen] = useState(false);
   // Submit for Approval stays disabled until every item is filled and the signed copy is uploaded.
   const boqAnswers = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).filter(([k]) => isDeliveryKey(k)).map(([k, v]) => [k, v.value]));
-  const boqPhotos = Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k)));
+  // Signed-copy uploads made on this page, shown at once (the task prop may lag behind).
+  const [signedEdits, setSignedEdits] = useState<Record<string, string[]>>({});
+  const boqPhotos: Record<string, string[]> = { ...Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))), ...signedEdits };
   const boqReady = !hasBoq || (missingDeliveryCells(boqAnswers, boqPhotos).length === 0
     && !!(boqPhotos[SIGNED_PHOTOS_KEY]?.length || boqPhotos[SIGNED_PDFS_KEY]?.length));
 
@@ -682,8 +684,9 @@ export function UpdateSiteTaskDrawer({
                 </Button>
                 {/* Signed copy is uploaded here and saved straight onto the task. */}
                 <SignedDeliverySection
-                  photos={Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k)))}
+                  photos={boqPhotos}
                   onPhotos={(k, urls) => {
+                    setSignedEdits((p) => ({ ...p, [k]: urls }));
                     saveFieldDeliveryChecklist(task, {}, { [k]: urls })
                       .catch((err) => showToast(err instanceof Error ? err.message : 'Could not save the signed copy', 'error'));
                   }}
