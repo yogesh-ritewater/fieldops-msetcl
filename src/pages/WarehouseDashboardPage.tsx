@@ -82,14 +82,17 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
   const [dispatchDate, setDate] = useState(order.dispatchDate ?? '');
   // Dispatch date pop-up: saved on its own Save, straight onto the DO.
   const [picking, setPicking] = useState(false);
+  const [dispatchNote, setNote] = useState(order.dispatchNote ?? '');
+  const [draftNote, setDraftNote] = useState('');
   const [draftDate, setDraftDate] = useState('');
   const [dateSaving, setDateSaving] = useState(false);
   async function saveDate() {
-    if (!draftDate) { showToast('Pick a date', 'error'); return; }
+    if (!draftDate && !draftNote.trim()) { showToast('Pick a date, or give the reason there is none', 'error'); return; }
     setDateSaving(true);
     try {
-      await setDispatchDate(order.id, draftDate);
+      await setDispatchDate(order.id, draftDate || null, draftDate ? null : draftNote.trim());
       setDate(draftDate);
+      setNote(draftDate ? '' : draftNote.trim());
       setPicking(false);
       showToast('Dispatch date saved', 'success');
     } catch (err) {
@@ -110,6 +113,8 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
 
   async function save() {
     if (!task) return;
+    // Dispatch date is mandatory (or a reason why there is none).
+    if (!dispatchDate && !dispatchNote) { showToast('Set the dispatch date first (Schedule dispatch date)', 'error'); return; }
     setSaving(true);
     try {
       const n = await saveWarehouseCells(task, answers);
@@ -149,13 +154,13 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
         city: order.city,
         warehouseName: order.warehouseName,
         siteRepName: order.siteRepName,
-        dispatchDate: dispatchDate || null,
+        dispatchDate: dispatchDate || null, dispatchNote: dispatchNote || null,
       }}
       headerExtra={(
         <>
           <Button type="button" size="sm" variant="outline" className="shrink-0"
-            onClick={() => { setDraftDate(dispatchDate); setPicking(true); }}>
-            {dispatchDate ? `Dispatch: ${formatDate(new Date(dispatchDate + 'T00:00:00'))}` : 'Schedule dispatch date'}
+            onClick={() => { setDraftDate(dispatchDate); setDraftNote(dispatchNote); setPicking(true); }}>
+            {dispatchDate ? `Dispatch: ${formatDate(new Date(dispatchDate + 'T00:00:00'))}` : dispatchNote ? 'Dispatch: no date' : 'Schedule dispatch date *'}
           </Button>
           {picking && (
             <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4" onClick={() => !dateSaving && setPicking(false)}>
@@ -163,6 +168,13 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
                 <h3 className="mb-3 text-base font-semibold text-gray-900">Schedule dispatch date</h3>
                 <input type="date" autoFocus className="h-10 w-full rounded border border-gray-200 px-2 text-sm"
                   value={draftDate} onChange={(e) => setDraftDate(e.target.value)} disabled={dateSaving} />
+                {!draftDate && (
+                  <label className="mt-3 flex flex-col gap-1 text-xs text-gray-600">
+                    No date yet? Reason (printed instead of the date)
+                    <input className="h-9 rounded border border-gray-200 px-2 text-sm" value={draftNote}
+                      onChange={(e) => setDraftNote(e.target.value)} disabled={dateSaving} placeholder="e.g. Material awaited from vendor" />
+                  </label>
+                )}
                 <div className="mt-4 flex justify-end gap-2">
                   <Button type="button" size="sm" variant="outline" onClick={() => setPicking(false)} disabled={dateSaving}>Cancel</Button>
                   <Button type="button" size="sm" onClick={saveDate} disabled={dateSaving}>{dateSaving ? 'Saving…' : 'Save'}</Button>
@@ -179,7 +191,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
             const ok = openDeliveryPrint(buildDeliveryPrintHtml({
               siteName: order.siteName, siteCode: order.siteCode, taskCode: order.taskCode ?? '',
               projectName: order.projectName, city: order.city,
-              warehouseName: order.warehouseName, siteRepName: order.siteRepName, dispatchDate: dispatchDate || null,
+              warehouseName: order.warehouseName, siteRepName: order.siteRepName, dispatchDate: dispatchDate || null, dispatchNote: dispatchNote || null,
             }, answers, surveyQty, new Date(), order.additional));
             if (!ok) showToast('Allow pop-ups to download the PDF', 'error');
           }}>Download PDF</Button>

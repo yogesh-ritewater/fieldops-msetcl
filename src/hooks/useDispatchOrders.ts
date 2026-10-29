@@ -29,6 +29,7 @@ function mapDispatchOrder(id: string, x: DocumentData): DispatchOrder {
     status:        x['status'] === 'received' ? 'received' : 'open',
     receivedAt:    x['receivedAt']?.toDate?.() ?? null,
     dispatchDate:  x['dispatchDate'] ?? null,
+    dispatchNote:  x['dispatchNote'] ?? null,
     createdAt:     x['createdAt']?.toDate?.() ?? new Date(),
     createdBy:     x['createdBy'] ?? '',
     updatedAt:     x['updatedAt']?.toDate?.() ?? new Date(),
@@ -143,6 +144,6 @@ export async function submitDispatchReceived(orderId: string): Promise<void> {
 }
 
 /** Warehouse sets the dispatch date on its own DO (firestore.rules allow only this field). */
-export async function setDispatchDate(orderId: string, date: string | null): Promise<void> {
-  await updateDoc(doc(db, 'dispatchOrders', orderId), { dispatchDate: date, updatedAt: serverTimestamp() });
+export async function setDispatchDate(orderId: string, date: string | null, note: string | null = null): Promise<void> {
+  await updateDoc(doc(db, 'dispatchOrders', orderId), { dispatchDate: date, dispatchNote: note, updatedAt: serverTimestamp() });
 }

@@ -22,6 +22,8 @@ export interface DeliveryPrintInfo {
   siteRepName?: string | null;
   /** Warehouse dispatch date, YYYY-MM-DD. */
   dispatchDate?: string | null;
+  /** Reason printed when there is no dispatch date. */
+  dispatchNote?: string | null;
 }
 
 const esc = (v: string) =>
@@ -64,7 +66,7 @@ export function buildDeliveryPrintHtml(
     ...(info.warehouseName ? [['Dispatched from', info.warehouseName]] : []),
     ...(info.siteRepName ? [['Site Representative', info.siteRepName]] : []),
     // Always printed; '—' until the warehouse sets it.
-    ['Dispatch date', info.dispatchDate ? new Date(info.dispatchDate + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'],
+    ['Dispatch date', info.dispatchDate ? new Date(info.dispatchDate + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : (info.dispatchNote || '—')],
     ['Printed on', date],
   ].map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('');
 

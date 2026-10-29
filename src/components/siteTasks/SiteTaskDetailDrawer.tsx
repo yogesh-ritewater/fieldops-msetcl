@@ -868,6 +868,8 @@ export function SiteTaskDetailDrawer({
               city: task.city ?? null,
               warehouseName: dispatchOrder?.warehouseName ?? null,
               siteRepName: dispatchOrder?.siteRepName ?? null,
+              dispatchDate: dispatchOrder?.dispatchDate ?? null,
+              dispatchNote: dispatchOrder?.dispatchNote ?? null,
             }}
             footer={isReadOnly ? undefined : (
               <>
