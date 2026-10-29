@@ -26,6 +26,8 @@ import {
   query,
   orderBy,
   Timestamp,
+  writeBatch,
+  increment,
 } from 'firebase/firestore';
 import { db }                  from '@/firebase/config';
 import { useFieldEngineers }   from '@/hooks/useFieldEngineers';
@@ -34,7 +36,7 @@ import { useAuthStore }        from '@/store/authStore';
 import { useToast }            from '@/components/ui/toast';
 import { formatDate, formatDateTime } from '@/lib/taskUtils';
 import type { SiteTask, TaskStatus } from '@/types';
-import { MapPin, X, ChevronDown, ChevronUp, Archive, CheckCircle, RefreshCw } from 'lucide-react';
+import { MapPin, X, ChevronDown, ChevronUp, Archive, CheckCircle, RefreshCw, Trash2 } from 'lucide-react';
 import { refreshSiteTaskSubtasks } from '@/hooks/useSiteTaskActions';
 import { ClipboardList } from 'lucide-react';
 import { useProjectStore } from '@/store/projectStore';
@@ -361,6 +363,34 @@ export function SiteTaskDetailDrawer({
   }
 
   // ── Archive ───────────────────────────────────────────────────────────────
+  // Admin: delete the task for good, with its Dispatch Order (if any).
+  const [deleting, setDeleting] = useState(false);
+  async function handleDelete() {
+    if (!task) return;
+    if (!window.confirm('Delete task ' + task.taskCode + ' permanently? Its checklist and Dispatch Order are removed. This cannot be undone.')) return;
+    setDeleting(true);
+    try {
+      const batch = writeBatch(db);
+      batch.delete(doc(db, 'siteTasks', task.id));
+      batch.delete(doc(db, 'dispatchOrders', task.id));
+      batch.update(doc(db, 'sites', task.siteId), { taskCount: increment(-1), updatedAt: serverTimestamp() });
+      await batch.commit();
+      try {
+        await addDoc(collection(db, 'auditLog'), {
+          timestamp: serverTimestamp(), uid: currentUser?.uid ?? null, userName: currentUser?.name ?? null,
+          action: 'DELETE_SITE_TASK', detail: 'Deleted task ' + task.taskCode,
+          siteTaskId: task.id, siteId: task.siteId, projectId: task.projectId,
+        });
+      } catch { /* audit is non-critical */ }
+      showToast('Task deleted', 'success');
+      onClose();
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not delete the task', 'error');
+    } finally {
+      setDeleting(false);
+    }
+  }
+
   async function handleArchive() {
     if (!task) return;
     setArchiving(true);
@@ -821,6 +851,18 @@ export function SiteTaskDetailDrawer({
                 >
                   <Archive className="h-3.5 w-3.5" />
                   Archive Task
+                </Button>
+              )}
+              {currentUser?.role === 'admin' && !archiveConfirm && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="gap-1.5 text-xs text-red-500 border-red-200 hover:bg-red-50"
+                  onClick={handleDelete}
+                  disabled={deleting}
+                >
+                  <Trash2 className="h-3.5 w-3.5" />
+                  {deleting ? 'Deleting…' : 'Delete Task'}
                 </Button>
               )}
             </div>
