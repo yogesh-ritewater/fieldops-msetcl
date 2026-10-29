@@ -1,11 +1,14 @@
 import { useState } from 'react';
+import * as DialogPrimitive from '@radix-ui/react-dialog';
+import { ArrowLeft, Camera } from 'lucide-react';
+import { PhotoZone } from '@/components/photos/PhotoZone';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
-  getDeliveryItems, answerKey, isDeliveryKey, completedRows, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY,
+  getDeliveryItems, answerKey, photoKey, isDeliveryKey, completedRows, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY,
 } from '@/lib/materialDeliveryChecklist';
 import { buildDeliveryPrintHtml, openDeliveryPrint } from '@/lib/deliveryPrint';
 import type { SiteTask } from '@/types';
@@ -56,6 +59,75 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
     }
   }
 
+  // FE editing: a simple 3-column table (Item · Warehouse Dispatch Qty · Received Qty).
+  // View-only keeps the full checklist. The PDF is unchanged either way.
+  if (!readOnly) {
+    const items = ordered
+      ? getDeliveryItems().filter((it) => (answers[answerKey(it.key, 'modified')] ?? '').trim())
+      : getDeliveryItems();
+    return (
+      <DialogPrimitive.Root open={open} onOpenChange={(o) => { if (!o && !busy) onClose(); }}>
+        <DialogPrimitive.Portal>
+          <DialogPrimitive.Content aria-describedby={undefined}
+            className="fixed inset-0 z-[9999] flex flex-col bg-brand-background focus:outline-none"
+            onWheel={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-3 border-b border-gray-200 bg-white px-3 py-2">
+              <button type="button" onClick={() => { if (!busy) onClose(); }} aria-label="Back"
+                className="rounded-lg border border-gray-200 p-2 text-gray-600 hover:bg-gray-50">
+                <ArrowLeft className="h-4 w-4" />
+              </button>
+              <div className="min-w-0 flex-1">
+                <DialogPrimitive.Title className="text-sm font-bold text-gray-900">Bill of Quantity</DialogPrimitive.Title>
+                <p className="truncate text-xs text-gray-500">{task.siteName} · {task.taskCode}</p>
+              </div>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2">
+              <table className="w-full border-collapse bg-white text-sm">
+                <thead className="sticky top-0 bg-gray-100 text-xs text-gray-600">
+                  <tr>
+                    <th className="border border-gray-200 px-2 py-2 text-left">Item</th>
+                    <th className="w-[26%] border border-gray-200 px-2 py-2 text-right">Warehouse Dispatch Qty</th>
+                    <th className="w-[26%] border border-gray-200 px-2 py-2 text-right">Received Qty</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((it, i) => {
+                    const pk = photoKey(it.key);
+                    const n = photos[pk]?.length ?? 0;
+                    return (
+                      <FieldRow key={it.key} index={i + 1} label={it.label} unit={it.unit}
+                        dispatched={answers[answerKey(it.key, 'warehouse')] ?? ''}
+                        received={answers[answerKey(it.key, 'received')] ?? ''}
+                        onReceived={(v) => setEdits((p) => ({ ...p, [answerKey(it.key, 'received')]: v }))}
+                        photoCount={n} disabled={busy}
+                        photoZone={(
+                          <PhotoZone label={`Photos — ${it.label}`} photos={photos[pk] ?? []}
+                            onPhotosChange={(urls) => setPhotoEdits((p) => ({ ...p, [pk]: urls }))}
+                            disabled={busy} taskNum={task.taskCode} taskId={task.id} subtaskId={`dl-${it.key}`} photoType="subtask" />
+                        )} />
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <div className="flex flex-col gap-2 border-t border-gray-200 bg-white px-3 py-2">
+              <p className="text-xs text-gray-500">
+                {completedRows(answers, photos, true, false)}/{getDeliveryItems().length} items filled (quantity + photo)
+              </p>
+              <div className="grid grid-cols-2 gap-2">
+                <Button type="button" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
+                <Button type="button" variant="outline"
+                  onClick={() => { if (!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, surveyQty, new Date(), ordered))) showToast('Allow pop-ups to download the PDF', 'error'); }}>
+                  Download PDF
+                </Button>
+              </div>
+            </div>
+          </DialogPrimitive.Content>
+        </DialogPrimitive.Portal>
+      </DialogPrimitive.Root>
+    );
+  }
+
   return (
     <MaterialDeliveryChecklist
       open={open}
@@ -90,5 +162,34 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
         </div>
       )}
     />
+  );
+}
+
+/** One table row; the item's photos open under it (a photo is needed for the item to count). */
+function FieldRow({ index, label, unit, dispatched, received, onReceived, photoCount, disabled, photoZone }: {
+  index: number; label: string; unit: string; dispatched: string; received: string;
+  onReceived: (v: string) => void; photoCount: number; disabled: boolean; photoZone: React.ReactNode;
+}) {
+  const [showPhotos, setShowPhotos] = useState(false);
+  return (
+    <>
+      <tr>
+        <td className="border border-gray-200 px-2 py-1.5 align-top">
+          <p className="font-medium text-gray-900">{index}. {label} <span className="text-xs font-normal text-gray-400">({unit})</span></p>
+          <button type="button" onClick={() => setShowPhotos((v) => !v)}
+            className={`mt-1 inline-flex items-center gap-1 text-xs ${photoCount ? 'text-green-700' : 'text-brand-blue'}`}>
+            <Camera className="h-3.5 w-3.5" /> {photoCount ? `${photoCount} photo${photoCount > 1 ? 's' : ''}` : 'Add photo'}
+          </button>
+        </td>
+        <td className="border border-gray-200 px-2 py-1.5 text-right align-top font-semibold">{dispatched || '—'}</td>
+        <td className="border border-gray-200 px-1 py-1 align-top">
+          <input inputMode="decimal" value={received} disabled={disabled} onChange={(e) => onReceived(e.target.value)}
+            className="h-9 w-full rounded border border-gray-300 px-2 text-right text-sm focus:border-brand-blue focus:outline-none" />
+        </td>
+      </tr>
+      {showPhotos && (
+        <tr><td colSpan={3} className="border border-gray-200 bg-gray-50 p-2">{photoZone}</td></tr>
+      )}
+    </>
   );
 }
