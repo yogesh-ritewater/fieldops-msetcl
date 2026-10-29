@@ -45,6 +45,8 @@ interface Props {
   orderedOnly?: boolean;
   /** FE task: no header PDF button, and the signed copy is uploaded on the task page. */
   compact?: boolean;
+  /** Extra controls in the top strip (e.g. the warehouse's dispatch date). */
+  headerExtra?: ReactNode;
   /** Bottom bar — e.g. the admin's Save button. Defaults to a Done button. */
   footer?: ReactNode;
 }
@@ -64,7 +66,7 @@ const cellInput =
 export function MaterialDeliveryChecklist(props: Props) {
   const {
     open, onClose, mode, title, answers, onAnswer, photos, onPhotos, surveyQty, surveyLoading,
-    showErrors, disabled, taskCode, taskId, footer, docInfo, orderedOnly, compact,
+    showErrors, disabled, taskCode, taskId, footer, docInfo, orderedOnly, compact, headerExtra,
   } = props;
   const [printBlocked, setPrintBlocked] = useState(false);
   function generatePdf() {
@@ -196,6 +198,7 @@ export function MaterialDeliveryChecklist(props: Props) {
             <span className="hidden shrink-0 rounded-full bg-brand-blue/10 px-2.5 py-1 text-xs font-semibold text-brand-blue sm:inline">
               {done}/{rows.length} received
             </span>
+            {headerExtra}
             {!compact && <button
               type="button"
               onClick={generatePdf}

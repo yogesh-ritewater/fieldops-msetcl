@@ -80,6 +80,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [dispatchDate, setDate] = useState(order.dispatchDate ?? '');
+  const [picking, setPicking] = useState(false);
 
   // The task's current checklist values, with this session's unsaved edits on top.
   const answers: Record<string, string> = {};
@@ -134,13 +135,17 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
         siteRepName: order.siteRepName,
         dispatchDate: dispatchDate || null,
       }}
+      headerExtra={picking || dispatchDate ? (
+        <label className="flex shrink-0 items-center gap-1.5 text-xs text-gray-600">
+          <span className="hidden sm:inline">Dispatch date</span>
+          <input type="date" autoFocus={picking} className="h-8 rounded border border-gray-200 px-2 text-sm" value={dispatchDate}
+            onChange={(e) => setDate(e.target.value)} disabled={saving} />
+        </label>
+      ) : (
+        <Button type="button" size="sm" variant="outline" onClick={() => setPicking(true)}>Schedule dispatch date</Button>
+      )}
       footer={(
         <>
-          <label className="mr-auto flex items-center gap-2 text-xs text-gray-600">
-            Dispatch date
-            <input type="date" className="h-8 rounded border border-gray-200 px-2 text-sm" value={dispatchDate}
-              onChange={(e) => setDate(e.target.value)} disabled={saving} />
-          </label>
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="button" variant="outline" size="sm" onClick={() => {
             const ok = openDeliveryPrint(buildDeliveryPrintHtml({
