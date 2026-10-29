@@ -16,6 +16,8 @@ import { Textarea }      from '@/components/ui/textarea';
 import { ChecklistItem } from '@/components/tasks/checklist/ChecklistItem';
 import { PhotoZone }     from '@/components/photos/PhotoZone';
 import { cn }            from '@/lib/utils';
+import { FieldBoqChecklist } from '@/components/siteTasks/FieldBoqChecklist';
+import { deliveryChecklistEnabled, completedRows, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask, TaskStatus, CollectionType, SubtaskDefinition } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -251,6 +253,9 @@ export function UpdateSiteTaskDrawer({
   const { showToast, ToastComponent }    = useToast();
   const isOnline                         = useNetworkStatus();
   const { currentUser }                  = useAuthStore();
+  // BOQ receive checklist (Material Delivery): opens as its own page.
+  const hasBoq = deliveryChecklistEnabled(undefined, task);
+  const [boqOpen, setBoqOpen] = useState(false);
 
   // Subtasks embedded directly on the SiteTask (snapshot of project template
   // at creation time) — no taskMaster lookup needed.
@@ -529,7 +534,8 @@ export function UpdateSiteTaskDrawer({
   return (
     <>
       {ToastComponent}
-      <Sheet open={open} onOpenChange={(o) => { if (!o && !submitting) onClose(); }}>
+      {hasBoq && <FieldBoqChecklist task={task} open={open && boqOpen} onClose={() => setBoqOpen(false)} />}
+      <Sheet open={open && !boqOpen} onOpenChange={(o) => { if (!o && !submitting) onClose(); }}>
         <SheetContent side="bottom" className="flex flex-col" aria-describedby={undefined}>
           {/* Header */}
           <SheetHeader className="mb-0">
@@ -629,6 +635,19 @@ export function UpdateSiteTaskDrawer({
                 {blockedError && (
                   <p className="mt-1 text-xs text-brand-red">Blocked reason is required</p>
                 )}
+              </div>
+            )}
+
+            {/* BOQ receive checklist — the FE verifies each item */}
+            {hasBoq && (
+              <div>
+                <p className="text-sm font-semibold text-gray-700 mb-2">Bill of Quantity</p>
+                <Button type="button" variant="outline" className="w-full" onClick={() => setBoqOpen(true)}>
+                  Open BOQ checklist ({completedRows(
+                    Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).filter(([k]) => isDeliveryKey(k)).map(([k, v]) => [k, v.value])),
+                    Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))),
+                  )} filled)
+                </Button>
               </div>
             )}
 

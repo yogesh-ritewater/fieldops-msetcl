@@ -496,7 +496,9 @@ service cloud.firestore {
       allow read: if isAdmin() || isViewer()
                   || (isWarehouseUser() && myWarehouseId() != null
                       && resource.data.get('warehouseId', null) == myWarehouseId())
-                  || (isAuthenticated() && resource.data.get('siteRepUid', null) == request.auth.uid);
+                  || (isAuthenticated() && resource.data.get('siteRepUid', null) == request.auth.uid)
+                  // The FE assigned to the DO's task (they receive the material).
+                  || (isAuthenticated() && get(/databases/$(database)/documents/siteTasks/$(taskId)).data.get('assignedTo', null) == request.auth.uid);
       allow create, delete: if isAdmin();
       // Admin edits anything; the named Site Representative may only mark it
       // received (status + timestamps), once.
