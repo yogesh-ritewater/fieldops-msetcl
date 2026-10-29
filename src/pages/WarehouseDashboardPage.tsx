@@ -111,11 +111,12 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
   // The task's current checklist values, with this session's unsaved edits on top.
   const answers: Record<string, string> = {};
   for (const [k, v] of Object.entries(task?.subtaskAnswers ?? {})) if (isDeliveryKey(k)) answers[k] = v.value;
-  // Warehouse Dispatch Qty starts pre-filled with the ordered quantity (admin's, else survey).
+  // Warehouse Dispatch Qty starts pre-filled with the admin's Modified by Admin quantity.
   for (const it of getDeliveryItems()) {
     const wk = answerKey(it.key, 'warehouse');
     if ((answers[wk] ?? '').trim()) continue;
-    const ordered = (answers[answerKey(it.key, 'modified')] ?? '').trim() || (order.additional ? '' : (answers[answerKey(it.key, 'survey')] ?? '').trim());
+    // Only from what the admin approved (Modified by Admin) — never the raw survey.
+    const ordered = (answers[answerKey(it.key, 'modified')] ?? '').trim();
     if (ordered) answers[wk] = ordered;
   }
   Object.assign(answers, edits);
