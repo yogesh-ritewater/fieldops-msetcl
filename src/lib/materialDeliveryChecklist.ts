@@ -158,24 +158,27 @@ export function surveyQuantities(survey: SurveyReport | null): Record<string, st
 export function completedRows(
   answers: Record<string, string | undefined>,
   photos: Record<string, string[] | undefined>,
+  /** FE receive form: photos are optional. */
+  photoRequired = true,
 ): number {
   return getDeliveryItems().filter((item) =>
     !!answers[answerKey(item.key, 'received')]?.trim()
     && (item.serial !== 'required' || !!answers[answerKey(item.key, 'serial')]?.trim())
-    && !!photos[photoKey(item.key)]?.length).length;
+    && (!photoRequired || !!photos[photoKey(item.key)]?.length)).length;
 }
 
 /** What still blocks "Submit for Approval" — one message per missing cell. */
 export function missingDeliveryCells(
   answers: Record<string, string | undefined>,
   photos: Record<string, string[] | undefined>,
+  photoRequired = true,
 ): string[] {
   const missing: string[] = [];
   getDeliveryItems().forEach((item, i) => {
     const row = `${i + 1}. ${item.label}`;
     if (!answers[answerKey(item.key, 'received')]?.trim()) missing.push(`${row}: received quantity`);
     if (item.serial === 'required' && !answers[answerKey(item.key, 'serial')]?.trim()) missing.push(`${row}: serial no.`);
-    if (!(photos[photoKey(item.key)]?.length)) missing.push(`${row}: photo`);
+    if (photoRequired && !(photos[photoKey(item.key)]?.length)) missing.push(`${row}: photo`);
   });
   return missing;
 }

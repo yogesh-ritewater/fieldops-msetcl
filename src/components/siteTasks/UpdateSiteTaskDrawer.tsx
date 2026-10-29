@@ -19,7 +19,7 @@ import { cn }            from '@/lib/utils';
 import { FieldBoqChecklist } from '@/components/siteTasks/FieldBoqChecklist';
 import { SignedDeliverySection } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { deliveryChecklistEnabled, completedRows, isDeliveryKey, missingDeliveryCells, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
+import { deliveryChecklistEnabled, getDeliveryItems, completedRows, isDeliveryKey, missingDeliveryCells, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask, TaskStatus, CollectionType, SubtaskDefinition } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -284,7 +284,7 @@ export function UpdateSiteTaskDrawer({
   // Signed-copy uploads made on this page, shown at once (the task prop may lag behind).
   const [signedEdits, setSignedEdits] = useState<Record<string, string[]>>({});
   const boqPhotos: Record<string, string[]> = { ...Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))), ...signedEdits };
-  const boqReady = !hasBoq || (missingDeliveryCells(boqAnswers, boqPhotos).length === 0
+  const boqReady = !hasBoq || (missingDeliveryCells(boqAnswers, boqPhotos, false).length === 0
     && !!(boqPhotos[SIGNED_PHOTOS_KEY]?.length || boqPhotos[SIGNED_PDFS_KEY]?.length));
 
   // Subtasks embedded directly on the SiteTask (snapshot of project template
@@ -680,7 +680,8 @@ export function UpdateSiteTaskDrawer({
                   Open BOQ checklist ({completedRows(
                     Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).filter(([k]) => isDeliveryKey(k)).map(([k, v]) => [k, v.value])),
                     Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))),
-                  )} filled)
+                    false,
+                  )}/{getDeliveryItems().length} filled)
                 </Button>
                 {/* Signed copy is uploaded here and saved straight onto the task. */}
                 <SignedDeliverySection
