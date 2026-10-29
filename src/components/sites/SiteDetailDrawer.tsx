@@ -33,7 +33,6 @@ import { useWorkOrderActions }      from '@/hooks/useWorkOrderActions';
 import { SiteTaskDetailDrawer }     from '@/components/siteTasks/SiteTaskDetailDrawer';
 import { useProjectStore }           from '@/store/projectStore';
 import { SiteWorkOrdersSection }    from '@/components/sites/SiteWorkOrdersSection';
-import { SiteDispatchOrderSection } from '@/components/sites/SiteDispatchOrderSection';
 import { SURVEY_APPROVAL_STAGES } from '@/lib/approvalStages';
 import { parseCoordinatesInput, isValidLatLng } from '@/lib/coordinates';
 import { cn } from '@/lib/utils';
@@ -614,10 +613,6 @@ export function SiteDetailDrawer({
           </div>
 
           {/* Work Orders section — per-site survey history + reassignment */}
-          {/* Admin only: which warehouse dispatches this site's BOQ material, and to whom. */}
-          {isAdmin && (
-            <SiteDispatchOrderSection site={site} siteTasks={siteTasks} templates={projectTemplates} />
-          )}
 
           <SiteWorkOrdersSection siteId={site.id} onNavigateAway={onClose} />
 

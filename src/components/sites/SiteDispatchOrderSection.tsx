@@ -18,6 +18,7 @@ import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { ADDITIONAL_DO_TEMPLATE, answerKey, deliveryChecklistEnabled, isMaterialDeliveryTask } from '@/lib/materialDeliveryChecklist';
 import { formatDate } from '@/lib/taskUtils';
+import { useSiteTasks } from '@/hooks/useSiteTasks';
 import type { Site, SiteTask, TaskTemplate } from '@/types';
 
 const NONE = '__none__';
@@ -63,6 +64,20 @@ export function SiteDispatchOrderSection({
       )}
     </section>
   );
+}
+
+/**
+ * Material Delivery task (admin) → its Dispatch Orders: the main DO and the
+ * Additional DOs, managed from inside the task instead of the site panel.
+ */
+export function TaskDispatchOrders({ task, templates }: { task: SiteTask; templates: readonly TaskTemplate[] }) {
+  const { siteTasks } = useSiteTasks(task.siteId);
+  // The task carries the site fields a DO needs.
+  const site = {
+    id: task.siteId, siteCode: task.siteCode, siteName: task.siteName, city: task.city,
+    projectId: task.projectId, projectName: task.projectName, projectCode: task.projectCode,
+  } as Site;
+  return <SiteDispatchOrderSection site={site} siteTasks={siteTasks} templates={templates} />;
 }
 
 function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask }) {
