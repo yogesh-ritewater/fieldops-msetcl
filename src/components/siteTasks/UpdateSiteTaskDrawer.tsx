@@ -293,9 +293,12 @@ export function UpdateSiteTaskDrawer({
   const filled = (key: string) => !!v(answerKey(key, 'received'));
   const missingItem = orderedItems.find((it) => !filled(it.key));
   const anyReceived = getDeliveryItems().some((it) => filled(it.key));
+  // Items marked 'Serial required' (e.g. Station RTU) need their serial no. once ordered.
+  const missingSerial = orderedItems.find((it) => it.serial === 'required' && !v(answerKey(it.key, 'serial')));
   const hasSignedCopy = !!(boqPhotos[SIGNED_PHOTOS_KEY]?.length || boqPhotos[SIGNED_PDFS_KEY]?.length);
   const boqProblem = !hasBoq ? null
     : missingItem ? `Enter the received quantity for "${missingItem.label}" (BOQ checklist).`
+    : missingSerial ? `Enter the serial no. for "${missingSerial.label}" (BOQ checklist).`
     : !anyReceived ? 'Enter the received quantities in the BOQ checklist.'
     : !hasSignedCopy ? 'Upload the signed copy (photo or scanned PDF).'
     : null;

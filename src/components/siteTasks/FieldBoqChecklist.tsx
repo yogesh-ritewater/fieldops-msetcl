@@ -2,6 +2,8 @@ import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { ArrowLeft, Camera } from 'lucide-react';
 import { PhotoZone } from '@/components/photos/PhotoZone';
+import { BarcodeScanDialog } from '@/components/siteTasks/BarcodeScanDialog';
+import { ScanLine } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
@@ -33,6 +35,10 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
   // Remarks pop-up: the item's earlier remarks (admin / warehouse / FE) + add the FE's.
   const [remarkItem, setRemarkItem] = useState<{ key: string; label: string } | null>(null);
   const [remarkText, setRemarkText] = useState('');
+  // Serial No. pop-up (items marked serial required / optional) + barcode scanner.
+  const [serialItem, setSerialItem] = useState<{ key: string; label: string; required: boolean } | null>(null);
+  const [serialText, setSerialText] = useState('');
+  const [scanning, setScanning] = useState(false);
 
   const answers: Record<string, string> = {};
   for (const [k, v] of Object.entries(task.subtaskAnswers ?? {})) if (isDeliveryKey(k)) answers[k] = v.value;
@@ -111,6 +117,9 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                     const n = photos[pk]?.length ?? 0;
                     return (
                       <FieldRow key={it.key} index={i + 1} label={it.label} unit={it.unit}
+                        serial={it.serial === 'none' ? null : (answers[answerKey(it.key, 'serial')] ?? '')}
+                        serialRequired={it.serial === 'required'}
+                        onSerial={() => { setSerialText(answers[answerKey(it.key, 'serial')] ?? ''); setSerialItem({ key: it.key, label: it.label, required: it.serial === 'required' }); }}
                         dispatched={answers[answerKey(it.key, 'warehouse')] ?? ''}
                         received={answers[answerKey(it.key, 'received')] ?? ''}
                         onReceived={(v) => setEdits((p) => ({ ...p, [answerKey(it.key, 'received')]: v }))}
@@ -140,6 +149,36 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                 </Button>
               </div>
             </div>
+            {serialItem && (
+              <div className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setSerialItem(null)}>
+                <div className="w-full max-w-md rounded-t-2xl bg-white p-4 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+                  <h3 className="text-base font-semibold text-gray-900">Serial No. — {serialItem.label}{serialItem.required && <span className="text-brand-red"> *</span>}</h3>
+                  <p className="mt-1 text-xs text-gray-500">Type it, or scan the barcode. Several units: separate with commas.</p>
+                  <div className="mt-3 flex gap-2">
+                    <input autoFocus value={serialText} onChange={(e) => setSerialText(e.target.value)} placeholder="Serial number"
+                      className="h-10 flex-1 rounded border border-gray-300 px-2 text-sm focus:border-brand-blue focus:outline-none" />
+                    <button type="button" onClick={() => setScanning(true)} aria-label="Scan barcode"
+                      className="flex h-10 w-11 items-center justify-center rounded border border-gray-300 text-brand-blue">
+                      <ScanLine className="h-5 w-5" />
+                    </button>
+                  </div>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button type="button" variant="outline" onClick={() => setSerialItem(null)}>Cancel</Button>
+                    <Button type="button" onClick={() => {
+                      setEdits((p) => ({ ...p, [answerKey(serialItem.key, 'serial')]: serialText.trim() }));
+                      setSerialItem(null);
+                    }}>Done</Button>
+                  </div>
+                  <p className="mt-2 text-center text-xs text-gray-400">Tap Save on the table to keep it.</p>
+                </div>
+              </div>
+            )}
+            <BarcodeScanDialog open={scanning} title={serialItem?.label ?? ''} onClose={() => setScanning(false)}
+              onResult={(code) => {
+                const list = serialText.trim() ? serialText.split(/s*,s*/) : [];
+                if (!list.includes(code)) setSerialText([...list, code].join(', '));
+                setScanning(false);
+              }} />
             {remarkItem && (
               <div className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setRemarkItem(null)}>
                 <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-2xl bg-white p-4 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
@@ -223,8 +262,10 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
 }
 
 /** One table row. Photos: a small camera button; tapping it opens the uploader under the row. */
-function FieldRow({ index, label, unit, dispatched, received, onReceived, remarks, onRemarks, photoCount, disabled, photoZone }: {
+function FieldRow({ index, label, unit, serial, serialRequired, onSerial, dispatched, received, onReceived, remarks, onRemarks, photoCount, disabled, photoZone }: {
   index: number; label: string; unit: string; dispatched: string; received: string;
+  /** null = item takes no serial. */
+  serial: string | null; serialRequired: boolean; onSerial: () => void;
   onReceived: (v: string) => void; remarks: string; onRemarks: () => void;
   photoCount: number; disabled: boolean; photoZone: React.ReactNode;
 }) {
@@ -235,6 +276,12 @@ function FieldRow({ index, label, unit, dispatched, received, onReceived, remark
       <tr>
         <td className="border border-gray-200 px-2 py-1.5 align-middle">
           <p className="font-medium text-gray-900">{index}. {label} <span className="text-xs font-normal text-gray-400">({unit})</span></p>
+          {serial !== null && (
+            <button type="button" onClick={onSerial} disabled={disabled}
+              className={`mt-0.5 max-w-full truncate text-left text-xs ${serial ? 'text-green-700' : serialRequired ? 'text-brand-red' : 'text-brand-blue'}`}>
+              S/N: {serial || `Add${serialRequired ? ' *' : ''}`}
+            </button>
+          )}
         </td>
         <td className="border border-gray-200 bg-gray-100 px-1 py-1.5 text-center align-middle font-semibold text-gray-700">{dispatched || '—'}</td>
         <td className="border border-gray-200 px-1 py-1 align-middle">
