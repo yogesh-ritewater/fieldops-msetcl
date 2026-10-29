@@ -94,8 +94,8 @@ export function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
       if (dupIdx !== -1)
         errs[`tmpl_taskKey_${i}`] = `Duplicate — same key as template ${dupIdx + 1}`;
       t.subtasks.forEach((s, j) => {
-        if (!s.label.trim())
-          errs[`subtask_label_${i}_${j}`] = `Subtask ${j + 1} label required`;
+        // Subtasks are optional: a blank one is simply dropped on save.
+        if (!s.label.trim()) return;
         if (s.collectionType === 'select' && s.options.length === 0)
           errs[`subtask_options_${i}_${j}`] = `Subtask ${j + 1} needs at least one option`;
       });
@@ -121,7 +121,7 @@ export function CreateProjectModal({ open, onClose }: CreateProjectModalProps) {
         label:     t.label.trim(),
         taskKey:   t.taskKey.trim(),
         sortOrder: i,
-        subtasks: t.subtasks.map((s, j) => ({
+        subtasks: t.subtasks.filter((s) => s.label.trim()).map((s, j) => ({
           ...s, sortOrder: j, label: s.label.trim(),
         })),
       }));

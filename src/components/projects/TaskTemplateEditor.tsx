@@ -315,7 +315,7 @@ function TemplateRow({
                   }
                   errors={subtaskErrors}
                   disabled={disabled}
-                  minItems={1}
+                  minItems={0}
                 />
               </div>
 
