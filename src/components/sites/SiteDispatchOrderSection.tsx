@@ -145,7 +145,16 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
       }
       // Copy the survey quantities onto the checklist (only cells not yet set).
       if (boqTask && !survey.loading) {
-        await saveDeliveryChecklist(boqTask, {}, {}, survey.quantities);
+        // New DO: Modified by Admin starts as the survey quantity (saved, so the
+        // warehouse and FE see it straight away). The admin can still change it.
+        const modified: Record<string, string> = {};
+        if (!order && isMaterialDeliveryTask(boqTask)) {
+          for (const [key, q] of Object.entries(survey.quantities)) {
+            const mk = answerKey(key, 'modified');
+            if (q && !(boqTask.subtaskAnswers?.[mk]?.value ?? '').trim()) modified[mk] = q;
+          }
+        }
+        await saveDeliveryChecklist(boqTask, modified, {}, survey.quantities);
       }
       showToast(order ? 'Dispatch Order updated' : 'Dispatch Order created', 'success');
       setEditing(false);
