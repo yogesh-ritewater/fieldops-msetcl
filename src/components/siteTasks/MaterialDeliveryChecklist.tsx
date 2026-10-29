@@ -98,7 +98,7 @@ export function MaterialDeliveryChecklist(props: Props) {
         value={val(item, f)}
         onChange={(e) => onAnswer(answerKey(item, f), e.target.value)}
         disabled={disabled}
-        className={cn(cellInput, 'text-right', missing(item, f) && f === 'received' && 'border-brand-red')}
+        className={cn(cellInput, 'text-center', missing(item, f) && f === 'received' && 'border-brand-red')}
       />
     ) : (
       <span className="block text-left font-medium text-gray-900 lg:text-right">{val(item, f) || '—'}</span>
