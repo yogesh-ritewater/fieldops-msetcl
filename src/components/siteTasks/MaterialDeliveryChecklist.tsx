@@ -391,7 +391,7 @@ export function SignedDeliverySection({ photos, onPhotos, canEdit, disabled, tas
       <section className="ml-auto mt-3 w-full max-w-xl rounded-lg border border-gray-200 bg-white p-2.5">
         <h3 className="text-sm font-semibold text-gray-900">Signed delivery confirmation</h3>
         <p className="mb-2 text-xs text-gray-500">
-          Print the PDF, get it signed by the Substation In-charge, then upload a photo or scan of the signed copy.
+          Print the PDF, get it signed by the Field Engineer and the Substation Representative, then upload a photo or scan of the signed copy.
         </p>
         <div className="grid gap-2 sm:grid-cols-2">
           <div>
