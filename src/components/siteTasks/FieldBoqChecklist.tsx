@@ -36,6 +36,14 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
 
   const answers: Record<string, string> = {};
   for (const [k, v] of Object.entries(task.subtaskAnswers ?? {})) if (isDeliveryKey(k)) answers[k] = v.value;
+  // FE: Received Qty starts pre-filled with the Warehouse Dispatch Qty (editable).
+  if (!readOnly) {
+    for (const it of getDeliveryItems()) {
+      const rk = answerKey(it.key, 'received');
+      const wh = (answers[answerKey(it.key, 'warehouse')] ?? '').trim();
+      if (!(answers[rk] ?? '').trim() && wh) answers[rk] = wh;
+    }
+  }
   Object.assign(answers, edits);
   const photos: Record<string, string[]> = {};
   for (const [k, v] of Object.entries(task.subtaskPhotos ?? {})) if (isDeliveryKey(k)) photos[k] = v;

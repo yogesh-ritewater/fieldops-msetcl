@@ -11,7 +11,7 @@ import { useDeliveryItems } from '@/hooks/useDeliveryItems';
 import type { DeliveryItem } from '@/lib/materialDeliveryChecklist';
 import { SignedPdfAttach } from '@/components/survey/SignedPdfAttach';
 import { buildDeliveryPrintHtml, openDeliveryPrint, type DeliveryPrintInfo } from '@/lib/deliveryPrint';
-import { SIGNED_PDFS_KEY, SIGNED_PHOTOS_KEY } from '@/lib/materialDeliveryChecklist';
+import { SIGNED_PDFS_KEY, SIGNED_PHOTOS_KEY, readRemarks, REMARK_ROLE_LABEL } from '@/lib/materialDeliveryChecklist';
 
 /**
  * Who is filling the checklist:
@@ -158,15 +158,27 @@ export function MaterialDeliveryChecklist(props: Props) {
           {itemPhotos.length ? `${itemPhotos.length} photo${itemPhotos.length > 1 ? 's' : ''}` : canEditField ? 'Add photo' : 'None'}
         </button>
       ),
-      remarks: canEditRemarks ? (
-        <input
-          value={val(item.key, 'remarks')}
-          onChange={(e) => onAnswer(answerKey(item.key, 'remarks'), e.target.value)}
-          disabled={disabled}
-          className={cellInput}
-        />
-      ) : (
-        <span className="text-gray-900">{val(item.key, 'remarks') || '—'}</span>
+      // All remarks (admin / warehouse / FE) are kept; earlier ones are listed under the box.
+      remarks: (
+        <div className="flex flex-col gap-1">
+          {canEditRemarks ? (
+            <input
+              value={val(item.key, 'remarks')}
+              onChange={(e) => onAnswer(answerKey(item.key, 'remarks'), e.target.value)}
+              disabled={disabled}
+              className={cellInput}
+            />
+          ) : (
+            <span className="text-gray-900">{val(item.key, 'remarks') || '—'}</span>
+          )}
+          {readRemarks(answers, item.key).length > 1 && (
+            <ul className="text-[11px] leading-snug text-gray-500">
+              {readRemarks(answers, item.key).slice(0, -1).map((r, i) => (
+                <li key={i}><span className="font-medium">{REMARK_ROLE_LABEL[r.role]}{r.by ? ` (${r.by})` : ''}:</span> {r.text}</li>
+              ))}
+            </ul>
+          )}
+        </div>
       ),
     };
   };
