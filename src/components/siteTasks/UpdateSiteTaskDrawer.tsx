@@ -19,7 +19,7 @@ import { cn }            from '@/lib/utils';
 import { FieldBoqChecklist } from '@/components/siteTasks/FieldBoqChecklist';
 import { SignedDeliverySection } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { deliveryChecklistEnabled, getDeliveryItems, answerKey, photoKey, completedRows, isDeliveryKey, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
+import { deliveryChecklistEnabled, getDeliveryItems, answerKey, /* photoKey, */ completedRows, isDeliveryKey, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask, TaskStatus, CollectionType, SubtaskDefinition } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -288,14 +288,15 @@ export function UpdateSiteTaskDrawer({
   // if none were ordered, at least one received quantity is needed.
   const v = (k: string) => (boqAnswers[k] ?? '').trim();
   const orderedItems = getDeliveryItems().filter((it) => v(answerKey(it.key, 'survey')) || v(answerKey(it.key, 'modified')));
-  // An item counts as filled only with a received quantity AND at least one photo.
-  const filled = (key: string) => !!v(answerKey(key, 'received')) && !!boqPhotos[photoKey(key)]?.length;
+  // An item counts as filled with a received quantity. (Item photos are off for now —
+  // to require them again: && !!boqPhotos[photoKey(key)]?.length)
+  const filled = (key: string) => !!v(answerKey(key, 'received'));
   const missingItem = orderedItems.find((it) => !filled(it.key));
   const anyReceived = getDeliveryItems().some((it) => filled(it.key));
   const hasSignedCopy = !!(boqPhotos[SIGNED_PHOTOS_KEY]?.length || boqPhotos[SIGNED_PDFS_KEY]?.length);
   const boqProblem = !hasBoq ? null
-    : missingItem ? `Enter the received quantity and a photo for "${missingItem.label}" (BOQ checklist).`
-    : !anyReceived ? 'Enter received quantities and photos in the BOQ checklist.'
+    : missingItem ? `Enter the received quantity for "${missingItem.label}" (BOQ checklist).`
+    : !anyReceived ? 'Enter the received quantities in the BOQ checklist.'
     : !hasSignedCopy ? 'Upload the signed copy (photo or scanned PDF).'
     : null;
   const boqReady = !boqProblem;
@@ -702,7 +703,7 @@ export function UpdateSiteTaskDrawer({
                   Open BOQ checklist ({completedRows(
                     Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).filter(([k]) => isDeliveryKey(k)).map(([k, v]) => [k, v.value])),
                     Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))),
-                    true, false,
+                    false, // item photos off for now (was: true, false)
                   )}/{getDeliveryItems().length} filled)
                 </Button>
                 {/* Signed copy is uploaded here and saved straight onto the task. */}

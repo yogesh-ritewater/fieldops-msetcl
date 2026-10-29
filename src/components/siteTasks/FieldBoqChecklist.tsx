@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
-import { ArrowLeft, Camera } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
+// import { Camera } from 'lucide-react'; // item photos — off for now
 import { PhotoZone } from '@/components/photos/PhotoZone';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -112,7 +113,8 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
             </div>
             <div className="flex flex-col gap-2 border-t border-gray-200 bg-white px-3 py-2">
               <p className="text-xs text-gray-500">
-                {completedRows(answers, photos, true, false)}/{getDeliveryItems().length} items filled (quantity + photo)
+                {/* with item photos: completedRows(answers, photos, true, false) */}
+                {completedRows(answers, photos, false)}/{getDeliveryItems().length} items filled
               </p>
               <div className="grid grid-cols-2 gap-2">
                 <Button type="button" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
@@ -170,16 +172,20 @@ function FieldRow({ index, label, unit, dispatched, received, onReceived, photoC
   index: number; label: string; unit: string; dispatched: string; received: string;
   onReceived: (v: string) => void; photoCount: number; disabled: boolean; photoZone: React.ReactNode;
 }) {
-  const [showPhotos, setShowPhotos] = useState(false);
+  // Item photos are off for now (see the commented button below).
+  const [showPhotos] = useState(false);
+  void photoCount;
   return (
     <>
       <tr>
         <td className="border border-gray-200 px-2 py-1.5 align-top">
           <p className="font-medium text-gray-900">{index}. {label} <span className="text-xs font-normal text-gray-400">({unit})</span></p>
+          {/* Item photos — off for now, keep for later.
           <button type="button" onClick={() => setShowPhotos((v) => !v)}
             className={`mt-1 inline-flex items-center gap-1 text-xs ${photoCount ? 'text-green-700' : 'text-brand-blue'}`}>
             <Camera className="h-3.5 w-3.5" /> {photoCount ? `${photoCount} photo${photoCount > 1 ? 's' : ''}` : 'Add photo'}
           </button>
+          */}
         </td>
         <td className="border border-gray-200 px-2 py-1.5 text-right align-top font-semibold">{dispatched || '—'}</td>
         <td className="border border-gray-200 px-1 py-1 align-top">
