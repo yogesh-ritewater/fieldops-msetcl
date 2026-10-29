@@ -135,8 +135,8 @@ export function useSiteRepDispatchOrders(uid: string | null | undefined) {
 }
 
 /** Site Representative confirms the delivery received (rules allow only these fields). */
-export async function submitDispatchReceived(siteId: string): Promise<void> {
-  await updateDoc(doc(db, 'dispatchOrders', siteId), {
+export async function submitDispatchReceived(orderId: string): Promise<void> {
+  await updateDoc(doc(db, 'dispatchOrders', orderId), {
     status: 'received', receivedAt: serverTimestamp(), updatedAt: serverTimestamp(),
   });
 }

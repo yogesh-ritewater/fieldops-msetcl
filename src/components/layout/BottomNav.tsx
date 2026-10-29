@@ -33,7 +33,7 @@ const warehouseItems = [
 
 // Site Representative: dashboard to come — Home only for now.
 const siteRepItems = [
-  { to: '/dashboard', label: 'Home', Icon: LayoutDashboard },
+  { to: '/site-rep', label: 'My Deliveries', Icon: Truck },
 ];
 
 const adminItems = [

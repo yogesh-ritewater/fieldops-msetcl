@@ -158,6 +158,19 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
               </Select>
             )}
           </div>
+          <div className="flex flex-col gap-1.5">
+            <Label>Site Representative</Label>
+            <Select value={siteRepUid} onValueChange={setSiteRepUid}>
+              <SelectTrigger disabled={saving}><SelectValue placeholder="Select a Site Representative" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={NONE}>Not assigned yet</SelectItem>
+                {siteReps.map((u) => <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            {siteReps.length === 0 && (
+              <p className="text-xs text-gray-400">No Site Representative accounts yet — add one in Engineers → Add User.</p>
+            )}
+          </div>
           {!boqTask && (
             <p className="rounded bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
               This site has no Material Delivery task yet, so the warehouse will have no checklist to fill. Add the task first.
@@ -175,6 +188,7 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
           <Truck className="mt-0.5 h-5 w-5 shrink-0 text-brand-blue" />
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-medium text-gray-900">From: {order.warehouseName}</p>
+            <p className="text-xs text-gray-500">Site Representative: {order.siteRepName ?? 'Not assigned yet'}</p>
             <p className="text-xs text-gray-400">Created {formatDate(order.createdAt)}{order.taskCode ? ` · ${order.taskCode}` : ''}</p>
           </div>
           {confirmDelete ? (
@@ -198,7 +212,7 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
           onClick={startEdit}
           className="w-full rounded-lg border border-dashed border-gray-300 px-3 py-3 text-sm text-gray-500 hover:border-brand-blue hover:text-brand-blue"
         >
-          + Create Dispatch Order (assign warehouse)
+          + Create Dispatch Order (assign warehouse & Site Representative)
         </button>
       )}
     </div>

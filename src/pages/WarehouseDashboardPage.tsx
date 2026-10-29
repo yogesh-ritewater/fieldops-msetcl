@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MapPin, Truck } from 'lucide-react';
+import { MapPin, Truck, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useAuthStore } from '@/store/authStore';
@@ -54,6 +54,7 @@ export function WarehouseDashboardPage() {
                 <p className="flex flex-wrap gap-x-3 text-xs text-gray-500">
                   {o.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{o.city}</span>}
                   {o.projectName && <span>{o.projectName}</span>}
+                  <span className="inline-flex items-center gap-1"><UserIcon className="h-3 w-3" />Site Rep: {o.siteRepName ?? 'Not assigned yet'}</span>
                   <span>DO created {formatDate(o.createdAt)}</span>
                 </p>
               </div>
