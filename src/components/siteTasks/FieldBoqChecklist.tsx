@@ -187,7 +187,7 @@ function FieldRow({ index, label, unit, dispatched, received, onReceived, photoC
           </button>
           */}
         </td>
-        <td className="border border-gray-200 px-2 py-1.5 text-right align-top font-semibold">{dispatched || '—'}</td>
+        <td className="border border-gray-200 bg-gray-100 px-2 py-1.5 text-right align-top font-semibold text-gray-700">{dispatched || '—'}</td>
         <td className="border border-gray-200 px-1 py-1 align-top">
           <input inputMode="decimal" value={received} disabled={disabled} onChange={(e) => onReceived(e.target.value)}
             className="h-9 w-full rounded border border-gray-300 px-2 text-right text-sm focus:border-brand-blue focus:outline-none" />
