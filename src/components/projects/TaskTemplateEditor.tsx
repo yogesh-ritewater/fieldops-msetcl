@@ -21,7 +21,7 @@ import {
   PRESET_COLOURS,
 } from '@/components/taskmaster/SubtaskChecklist';
 import { cn } from '@/lib/utils';
-import { deliveryChecklistEnabled } from '@/lib/materialDeliveryChecklist';
+import { deliveryChecklistEnabled, dispatchOrdersEnabled } from '@/lib/materialDeliveryChecklist';
 import type { TaskTemplate, SubtaskDefinition } from '@/types';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -318,6 +318,23 @@ function TemplateRow({
                   minItems={1}
                 />
               </div>
+
+              {/* Dispatch Orders — on/off per task type */}
+              <label className="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={dispatchOrdersEnabled(template, { taskKey: template.taskKey, taskLabel: template.label })}
+                  onChange={(e) => onUpdate(index, { dispatchOrders: e.target.checked })}
+                  disabled={disabled}
+                />
+                <span className="text-xs text-gray-600">
+                  <span className="font-medium text-gray-800">Dispatch Orders</span>
+                  <span className="block text-gray-400">
+                    Shows the Dispatch Order and + Additional DO options inside this task (admin).
+                  </span>
+                </span>
+              </label>
 
               {/* Bill of Quantity checklist — on/off per task type */}
               <label className="flex items-start gap-2 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2">

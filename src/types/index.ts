@@ -318,6 +318,11 @@ export interface TaskTemplate {
    * Delivery only; an admin sets it per task type in the project editor.
    */
   deliveryChecklist?: boolean;
+  /**
+   * Show the Dispatch Orders section (main DO + Additional DOs) in this task
+   * type. Unset = on for Material Delivery only, matched by name or key.
+   */
+  dispatchOrders?: boolean;
 }
 
 // ─── Projects ──────────────────────────────────────────────────────────────────

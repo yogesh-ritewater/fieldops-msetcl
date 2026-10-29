@@ -99,6 +99,15 @@ export function isMaterialDeliveryTask(task: Pick<SiteTask, 'taskKey' | 'taskLab
   return norm(task.taskLabel) === 'materialdelivery' || norm(task.taskKey) === 'matdel';
 }
 
+/** Whether a task type shows Dispatch Orders: the project setting, else Material Delivery only. */
+export function dispatchOrdersEnabled(
+  template: Pick<TaskTemplate, 'dispatchOrders'> | null | undefined,
+  task: Pick<SiteTask, 'taskKey' | 'taskLabel'>,
+): boolean {
+  if (typeof template?.dispatchOrders === 'boolean') return template.dispatchOrders;
+  return isMaterialDeliveryTask(task);
+}
+
 /** Built-in Additional DO task type, used when the project has none of its own. */
 export const ADDITIONAL_DO_TEMPLATE: TaskTemplate = {
   taskKey: 'adddo', label: 'Additional DO', colour: '#7c3aed', sortOrder: 999, subtasks: [], deliveryChecklist: true,

@@ -44,7 +44,7 @@ import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { TaskDispatchOrders } from '@/components/sites/SiteDispatchOrderSection';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
-  getDeliveryItems, completedRows, isMaterialDeliveryTask, deliveryChecklistEnabled, isDeliveryKey,
+  getDeliveryItems, completedRows, dispatchOrdersEnabled, deliveryChecklistEnabled, isDeliveryKey,
 } from '@/lib/materialDeliveryChecklist';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -456,7 +456,7 @@ export function SiteTaskDetailDrawer({
             )}
 
             {/* ── Dispatch Orders (admin, Material Delivery task) ── */}
-            {!isReadOnly && currentUser?.role === 'admin' && isMaterialDeliveryTask(task) && (
+            {!isReadOnly && currentUser?.role === 'admin' && dispatchOrdersEnabled(taskType, task) && (
               <TaskDispatchOrders task={task} templates={projects.find((p) => p.id === task.projectId)?.taskTemplates ?? []} />
             )}
 
