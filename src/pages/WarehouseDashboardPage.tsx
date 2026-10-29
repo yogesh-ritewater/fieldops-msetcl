@@ -80,7 +80,24 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [dispatchDate, setDate] = useState(order.dispatchDate ?? '');
+  // Dispatch date pop-up: saved on its own Save, straight onto the DO.
   const [picking, setPicking] = useState(false);
+  const [draftDate, setDraftDate] = useState('');
+  const [dateSaving, setDateSaving] = useState(false);
+  async function saveDate() {
+    if (!draftDate) { showToast('Pick a date', 'error'); return; }
+    setDateSaving(true);
+    try {
+      await setDispatchDate(order.id, draftDate);
+      setDate(draftDate);
+      setPicking(false);
+      showToast('Dispatch date saved', 'success');
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Could not save the date', 'error');
+    } finally {
+      setDateSaving(false);
+    }
+  }
 
   // The task's current checklist values, with this session's unsaved edits on top.
   const answers: Record<string, string> = {};
@@ -96,8 +113,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
     setSaving(true);
     try {
       const n = await saveWarehouseCells(task, answers);
-      if ((dispatchDate || null) !== order.dispatchDate) await setDispatchDate(order.id, dispatchDate || null);
-      showToast(n || (dispatchDate || null) !== order.dispatchDate ? 'Saved' : 'No changes to save', 'success');
+      showToast(n ? 'Saved' : 'No changes to save', 'success');
       setEdits({});
       onClose();
     } catch (err) {
@@ -135,14 +151,26 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
         siteRepName: order.siteRepName,
         dispatchDate: dispatchDate || null,
       }}
-      headerExtra={picking || dispatchDate ? (
-        <label className="flex shrink-0 items-center gap-1.5 text-xs text-gray-600">
-          <span className="hidden sm:inline">Dispatch date</span>
-          <input type="date" autoFocus={picking} className="h-8 rounded border border-gray-200 px-2 text-sm" value={dispatchDate}
-            onChange={(e) => setDate(e.target.value)} disabled={saving} />
-        </label>
-      ) : (
-        <Button type="button" size="sm" variant="outline" onClick={() => setPicking(true)}>Schedule dispatch date</Button>
+      headerExtra={(
+        <>
+          <Button type="button" size="sm" variant="outline" className="shrink-0"
+            onClick={() => { setDraftDate(dispatchDate); setPicking(true); }}>
+            {dispatchDate ? `Dispatch: ${formatDate(new Date(dispatchDate + 'T00:00:00'))}` : 'Schedule dispatch date'}
+          </Button>
+          {picking && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4" onClick={() => !dateSaving && setPicking(false)}>
+              <div className="w-full max-w-xs rounded-xl bg-white p-4 shadow-xl" onClick={(e) => e.stopPropagation()}>
+                <h3 className="mb-3 text-base font-semibold text-gray-900">Schedule dispatch date</h3>
+                <input type="date" autoFocus className="h-10 w-full rounded border border-gray-200 px-2 text-sm"
+                  value={draftDate} onChange={(e) => setDraftDate(e.target.value)} disabled={dateSaving} />
+                <div className="mt-4 flex justify-end gap-2">
+                  <Button type="button" size="sm" variant="outline" onClick={() => setPicking(false)} disabled={dateSaving}>Cancel</Button>
+                  <Button type="button" size="sm" onClick={saveDate} disabled={dateSaving}>{dateSaving ? 'Saving…' : 'Save'}</Button>
+                </div>
+              </div>
+            </div>
+          )}
+        </>
       )}
       footer={(
         <>
