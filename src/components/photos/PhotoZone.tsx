@@ -2,6 +2,7 @@ import { useRef, useState, useEffect } from 'react';
 import { Camera, Image as ImageIcon, X, Loader2 } from 'lucide-react';
 import { uploadToCloudinary } from '@/utils/uploadToCloudinary';
 import { _emitToast } from '@/components/ui/toast';
+import { compressImage } from '@/lib/compressImage';
 import { cn } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -126,11 +127,13 @@ export function PhotoZone({
       });
   }
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files ?? []);
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const picked = Array.from(e.target.files ?? []);
     // Reset value so selecting the same file again fires onChange
     e.target.value = '';
-    if (files.length === 0) return;
+    if (picked.length === 0) return;
+    // Auto-compress (no visible quality loss) before the size check and upload.
+    const files = await Promise.all(picked.map(compressImage));
 
     // ── Size validation ───────────────────────────────────────────────────────
     const oversized = files.filter((f) => f.size > 10 * 1024 * 1024);
