@@ -83,7 +83,7 @@ function formatDate(date: Date | null | undefined): string {
 
 export function ReadOnlyTaskBody({ task, banner }: { task: SiteTask; banner: React.ReactNode }) {
   const subtasks = [...(task.subtasks ?? [])].sort((a, b) => a.sortOrder - b.sortOrder);
-  const subtaskPhotoUrls = Object.values(task.subtaskPhotos ?? {}).flat();
+  const subtaskPhotoUrls = Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => k !== SIGNED_PDFS_KEY).flatMap(([, v]) => v);
 
   return (
     <div className="flex flex-col gap-5 px-5 pb-6">
@@ -576,7 +576,7 @@ export function UpdateSiteTaskDrawer({
   return (
     <>
       {ToastComponent}
-      {hasBoq && <FieldBoqChecklist task={task} open={open && boqOpen} onClose={() => setBoqOpen(false)} />}
+      {hasBoq && <FieldBoqChecklist task={task} open={open && boqOpen} onClose={() => setBoqOpen(false)} readOnly={isReadOnly} />}
       <Sheet open={open && !boqOpen} onOpenChange={(o) => { if (!o && !submitting) onClose(); }}>
         <SheetContent side="bottom" className="flex flex-col" aria-describedby={undefined}>
           {/* Header */}
@@ -592,6 +592,11 @@ export function UpdateSiteTaskDrawer({
           {isReadOnly ? (
             <div className="flex-1 overflow-y-auto mt-4">
               {hasBoq && <div className="mb-4 px-5"><BoqStageIndicator stage={isCompleted ? 'approved' : 'pending'} /></div>}
+              {hasBoq && (
+                <div className="mb-4 px-5">
+                  <Button type="button" variant="outline" className="w-full" onClick={() => setBoqOpen(true)}>View BOQ checklist</Button>
+                </div>
+              )}
               {isCompleted ? <CompletedTaskView task={task} /> : <AwaitingApprovalView task={task} />}
             </div>
           ) : (

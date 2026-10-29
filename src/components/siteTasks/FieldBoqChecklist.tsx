@@ -15,7 +15,11 @@ import type { SiteTask } from '@/types';
  * Site Representative used to fill: Received Quantity, Serial No. (scanner),
  * photos, remarks and the signed copy. Saved onto the task itself.
  */
-export function FieldBoqChecklist({ task, open, onClose }: { task: SiteTask; open: boolean; onClose: () => void }) {
+export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
+  task: SiteTask; open: boolean; onClose: () => void;
+  /** Submitted / approved: view only, no Save. */
+  readOnly?: boolean;
+}) {
   const { showToast } = useToast();
   const { order } = useSiteDispatchOrder(task.id);
   const [edits, setEdits] = useState<Record<string, string>>({});
@@ -57,7 +61,7 @@ export function FieldBoqChecklist({ task, open, onClose }: { task: SiteTask; ope
       open={open}
       onClose={() => { if (!busy) onClose(); }}
       orderedOnly={ordered}
-      mode="field"
+      mode={readOnly ? 'view' : 'field'}
       compact
       title={`${task.siteName} · ${task.taskCode}`}
       answers={answers}
@@ -77,7 +81,7 @@ export function FieldBoqChecklist({ task, open, onClose }: { task: SiteTask; ope
             {completedRows(answers, photos, false)}/{getDeliveryItems().length} items filled · signed copy {hasSigned ? 'uploaded' : 'missing'}
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex">
-            <Button type="button" size="sm" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>
+            {!readOnly && <Button type="button" size="sm" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>}
             <Button type="button" variant="outline" size="sm"
               onClick={() => { if (!openDeliveryPrint(buildDeliveryPrintHtml(docInfo, answers, surveyQty, new Date(), ordered))) showToast('Allow pop-ups to download the PDF', 'error'); }}>
               Download PDF
