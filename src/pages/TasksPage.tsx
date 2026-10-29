@@ -168,7 +168,7 @@ function FieldTasksView() {
       {/* Drawer */}
       {selectedTask && (
         <UpdateSiteTaskDrawer
-          task={selectedTask}
+          task={assignedSiteTasks.find((t) => t.id === selectedTask.id) ?? selectedTask}
           open={!!selectedTask}
           onClose={() => setSelectedTask(null)}
         />

@@ -589,7 +589,7 @@ export function DashboardPage() {
           />
         ) : (
           <UpdateSiteTaskDrawer
-            task={selectedSiteTask}
+            task={assignedSiteTasks.find((t) => t.id === selectedSiteTask.id) ?? selectedSiteTask}
             open={true}
             onClose={() => setSelectedSiteTask(null)}
           />
