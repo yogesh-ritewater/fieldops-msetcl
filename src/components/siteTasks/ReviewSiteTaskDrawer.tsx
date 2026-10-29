@@ -11,6 +11,8 @@ import { Textarea }           from '@/components/ui/textarea';
 import { useToast }           from '@/components/ui/toast';
 import { useSiteTaskActions } from '@/hooks/useSiteTaskActions';
 import { ReadOnlyTaskBody }   from '@/components/siteTasks/UpdateSiteTaskDrawer';
+import { FieldBoqChecklist }   from '@/components/siteTasks/FieldBoqChecklist';
+import { deliveryChecklistEnabled } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask } from '@/types';
 
 // ─── Props ────────────────────────────────────────────────────────────────────
@@ -95,10 +97,15 @@ export function ReviewSiteTaskDrawer({
     }
   }
 
+  // Material Delivery: the FE's BOQ receive checklist, view only.
+  const hasBoq = deliveryChecklistEnabled(undefined, task);
+  const [boqOpen, setBoqOpen] = useState(false);
+
   return (
     <>
       {ToastComponent}
-      <Sheet open={open} onOpenChange={(o) => { if (!o && !submitting) onClose(); }}>
+      {hasBoq && <FieldBoqChecklist task={task} open={open && boqOpen} onClose={() => setBoqOpen(false)} readOnly />}
+      <Sheet open={open && !boqOpen} onOpenChange={(o) => { if (!o && !submitting) onClose(); }}>
         <SheetContent side="bottom" className="flex flex-col" aria-describedby={undefined}>
           <SheetHeader className="mb-0">
             <p className="text-xs text-gray-400 font-mono">{task.taskCode}</p>
@@ -110,6 +117,11 @@ export function ReviewSiteTaskDrawer({
           </SheetHeader>
 
           <div className="flex-1 overflow-y-auto mt-4">
+            {hasBoq && (
+              <div className="mb-4 px-5">
+                <Button type="button" variant="outline" className="w-full" onClick={() => setBoqOpen(true)}>View BOQ checklist</Button>
+              </div>
+            )}
             <ReadOnlyTaskBody
               task={task}
               banner={
