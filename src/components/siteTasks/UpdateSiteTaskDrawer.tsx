@@ -559,7 +559,8 @@ export function UpdateSiteTaskDrawer({
       });
 
       showToast('Task updated successfully', 'success');
-      onClose();
+      // Material Delivery stays open: it switches to the view-only (awaiting approval) screen.
+      if (!hasBoq) onClose();
     } catch {
       showToast('Failed to submit. Try again.', 'error');
     } finally {
