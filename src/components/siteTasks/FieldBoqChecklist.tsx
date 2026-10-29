@@ -32,6 +32,7 @@ export function FieldBoqChecklist({ task, open, onClose }: { task: SiteTask; ope
   const docInfo = {
     siteName: task.siteName, siteCode: task.siteCode, taskCode: task.taskCode,
     projectName: task.projectName, city: task.city, warehouseName: order?.warehouseName ?? null,
+    dispatchDate: order?.dispatchDate ?? null,
   };
   const hasSigned = !!(photos[SIGNED_PHOTOS_KEY]?.length || photos[SIGNED_PDFS_KEY]?.length);
   const ordered = order?.additional ?? false;

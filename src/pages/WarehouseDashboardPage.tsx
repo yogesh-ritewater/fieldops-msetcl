@@ -3,7 +3,7 @@ import { MapPin, Truck, User as UserIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useAuthStore } from '@/store/authStore';
-import { useWarehouseDispatchOrders } from '@/hooks/useDispatchOrders';
+import { setDispatchDate, useWarehouseDispatchOrders } from '@/hooks/useDispatchOrders';
 import { useSiteTasks } from '@/hooks/useSiteTasks';
 import { saveWarehouseCells } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
@@ -56,6 +56,7 @@ export function WarehouseDashboardPage() {
                   {o.projectName && <span>{o.projectName}</span>}
                   <span className="inline-flex items-center gap-1"><UserIcon className="h-3 w-3" />Site Rep: {o.siteRepName ?? 'Not assigned yet'}</span>
                   <span>DO created {formatDate(o.createdAt)}</span>
+                  {o.dispatchDate && <span className="font-medium text-green-700">Dispatched {formatDate(new Date(o.dispatchDate + 'T00:00:00'))}</span>}
                 </p>
               </div>
               <Button size="sm" onClick={() => setOpenOrder(o)} disabled={!o.taskId}>
@@ -78,6 +79,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
   const task = siteTasks.find((t) => t.id === order.taskId) ?? null;
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [dispatchDate, setDate] = useState(order.dispatchDate ?? '');
 
   // The task's current checklist values, with this session's unsaved edits on top.
   const answers: Record<string, string> = {};
@@ -93,7 +95,8 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
     setSaving(true);
     try {
       const n = await saveWarehouseCells(task, answers);
-      showToast(n ? 'Saved' : 'No changes to save', 'success');
+      if ((dispatchDate || null) !== order.dispatchDate) await setDispatchDate(order.id, dispatchDate || null);
+      showToast(n || (dispatchDate || null) !== order.dispatchDate ? 'Saved' : 'No changes to save', 'success');
       setEdits({});
       onClose();
     } catch (err) {
@@ -129,15 +132,21 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
         city: order.city,
         warehouseName: order.warehouseName,
         siteRepName: order.siteRepName,
+        dispatchDate: dispatchDate || null,
       }}
       footer={(
         <>
+          <label className="mr-auto flex items-center gap-2 text-xs text-gray-600">
+            Dispatch date
+            <input type="date" className="h-8 rounded border border-gray-200 px-2 text-sm" value={dispatchDate}
+              onChange={(e) => setDate(e.target.value)} disabled={saving} />
+          </label>
           <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={saving}>Cancel</Button>
           <Button type="button" variant="outline" size="sm" onClick={() => {
             const ok = openDeliveryPrint(buildDeliveryPrintHtml({
               siteName: order.siteName, siteCode: order.siteCode, taskCode: order.taskCode ?? '',
               projectName: order.projectName, city: order.city,
-              warehouseName: order.warehouseName, siteRepName: order.siteRepName,
+              warehouseName: order.warehouseName, siteRepName: order.siteRepName, dispatchDate: dispatchDate || null,
             }, answers, surveyQty, new Date(), order.additional));
             if (!ok) showToast('Allow pop-ups to download the PDF', 'error');
           }}>Download PDF</Button>

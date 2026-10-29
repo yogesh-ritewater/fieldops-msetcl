@@ -507,7 +507,11 @@ service cloud.firestore {
                         && resource.data.get('siteRepUid', null) == request.auth.uid
                         && resource.data.get('status', 'open') != 'received'
                         && request.resource.data.status == 'received'
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'receivedAt', 'updatedAt']));
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'receivedAt', 'updatedAt']))
+                    // The warehouse sets the dispatch date on its own DO.
+                    || (isWarehouseUser() && myWarehouseId() != null
+                        && resource.data.get('warehouseId', null) == myWarehouseId()
+                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dispatchDate', 'updatedAt']));
     }
 
     // ── Vendors ────────────────────────────────────────────────────────────────

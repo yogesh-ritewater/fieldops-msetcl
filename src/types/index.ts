@@ -170,6 +170,8 @@ export interface DispatchOrder {
   /** received once the Site Representative submits the received checklist. */
   status: 'open' | 'received';
   receivedAt: Date | null;
+  /** Set by the warehouse (YYYY-MM-DD); printed on the delivery PDF. */
+  dispatchDate: string | null;
   createdAt: Date;
   createdBy: string;
   updatedAt: Date;
