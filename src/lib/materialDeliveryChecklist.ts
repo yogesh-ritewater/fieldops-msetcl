@@ -82,7 +82,7 @@ const PREFIX = 'dl:';
  *   warehouse — Warehouse Quantity     (admin)
  *   received / serial / remarks        (field engineer; photos under photoKey)
  */
-export type DeliveryField = 'survey' | 'modified' | 'warehouse' | 'received' | 'serial' | 'remarks';
+export type DeliveryField = 'survey' | 'modified' | 'warehouse' | 'received' | 'serial' | 'remarks' | 'remarksLog';
 /** Cells only an admin writes — the field engineer's save carries them through untouched. */
 export const ADMIN_FIELDS: readonly DeliveryField[] = ['modified', 'warehouse'];
 export const isAdminKey = (k: string) => ADMIN_FIELDS.some((f) => k.endsWith(':' + f));
@@ -188,4 +188,43 @@ export function missingDeliveryCells(
 export function hasDeliveryData(task: Pick<SiteTask, 'subtaskAnswers' | 'subtaskPhotos'>): boolean {
   return Object.keys(task.subtaskAnswers ?? {}).some(isDeliveryKey)
     || Object.keys(task.subtaskPhotos ?? {}).some(isDeliveryKey);
+}
+
+// ── Remarks history ─────────────────────────────────────────────────────────
+// Admin, warehouse and FE can each add a remark. 'remarks' always holds the
+// latest one (what the PDF prints); 'remarksLog' keeps them all as JSON.
+export type RemarkRole = 'admin' | 'warehouse' | 'fe';
+export interface RemarkEntry { by: string; role: RemarkRole; at: number; text: string }
+export const REMARK_ROLE_LABEL: Record<RemarkRole, string> = { admin: 'Admin', warehouse: 'Warehouse', fe: 'Field Engineer' };
+
+export function readRemarks(answers: Record<string, string | undefined>, item: string): RemarkEntry[] {
+  try {
+    const log = JSON.parse(answers[answerKey(item, 'remarksLog')] ?? '[]') as RemarkEntry[];
+    if (Array.isArray(log) && log.length) return log;
+  } catch { /* fall through */ }
+  // Remark written before the history existed.
+  const old = (answers[answerKey(item, 'remarks')] ?? '').trim();
+  return old ? [{ by: '', role: 'admin', at: 0, text: old }] : [];
+}
+
+/** The answers patch that adds one remark: appends to the log and makes it the latest. */
+export function addRemark(
+  answers: Record<string, string | undefined>, item: string, role: RemarkRole, by: string, text: string,
+): Record<string, string> {
+  const log = [...readRemarks(answers, item), { by, role, at: Date.now(), text: text.trim() }];
+  return { [answerKey(item, 'remarks')]: text.trim(), [answerKey(item, 'remarksLog')]: JSON.stringify(log) };
+}
+
+/** For screens that edit 'remarks' directly: log each remark that changed vs. what is stored. */
+export function logChangedRemarks(
+  stored: Record<string, string | undefined>, answers: Record<string, string>, role: RemarkRole, by: string,
+): Record<string, string> {
+  const next = { ...answers };
+  for (const item of getDeliveryItems()) {
+    const k = answerKey(item.key, 'remarks');
+    const v = (answers[k] ?? '').trim();
+    if (!v || v === (stored[k] ?? '').trim()) continue;
+    Object.assign(next, addRemark(stored, item.key, role, by, v));
+  }
+  return next;
 }

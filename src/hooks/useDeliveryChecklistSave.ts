@@ -67,7 +67,7 @@ export async function saveWarehouseCells(
   const stored = task.subtaskAnswers ?? {};
   const writes: unknown[] = [];
   for (const item of getDeliveryItems()) {
-    for (const field of ['warehouse', 'remarks'] as const) {
+    for (const field of ['warehouse', 'remarks', 'remarksLog'] as const) {
       const k = answerKey(item.key, field);
       const v = (answers[k] ?? '').trim();
       if (v === (stored[k]?.value ?? '')) continue;

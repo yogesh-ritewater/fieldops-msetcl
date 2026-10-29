@@ -8,9 +8,10 @@ import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
-  getDeliveryItems, answerKey, photoKey, isDeliveryKey, completedRows, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY,
+  getDeliveryItems, answerKey, photoKey, isDeliveryKey, completedRows, readRemarks, addRemark, REMARK_ROLE_LABEL, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY,
 } from '@/lib/materialDeliveryChecklist';
 import { buildDeliveryPrintHtml, openDeliveryPrint } from '@/lib/deliveryPrint';
+import { useAuthStore } from '@/store/authStore';
 import type { SiteTask } from '@/types';
 
 /**
@@ -28,6 +29,10 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [photoEdits, setPhotoEdits] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState(false);
+  const { currentUser } = useAuthStore();
+  // Remarks pop-up: the item's earlier remarks (admin / warehouse / FE) + add the FE's.
+  const [remarkItem, setRemarkItem] = useState<{ key: string; label: string } | null>(null);
+  const [remarkText, setRemarkText] = useState('');
 
   const answers: Record<string, string> = {};
   for (const [k, v] of Object.entries(task.subtaskAnswers ?? {})) if (isDeliveryKey(k)) answers[k] = v.value;
@@ -102,7 +107,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                         received={answers[answerKey(it.key, 'received')] ?? ''}
                         onReceived={(v) => setEdits((p) => ({ ...p, [answerKey(it.key, 'received')]: v }))}
                         remarks={answers[answerKey(it.key, 'remarks')] ?? ''}
-                        onRemarks={(v) => setEdits((p) => ({ ...p, [answerKey(it.key, 'remarks')]: v }))}
+                        onRemarks={() => { setRemarkText(''); setRemarkItem({ key: it.key, label: it.label }); }}
                         photoCount={n} disabled={busy}
                         photoZone={(
                           <PhotoZone label={`Photos — ${it.label}`} photos={photos[pk] ?? []}
@@ -127,6 +132,45 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
                 </Button>
               </div>
             </div>
+            {remarkItem && (
+              <div className="fixed inset-0 z-[10000] flex items-end justify-center bg-black/40 sm:items-center" onClick={() => setRemarkItem(null)}>
+                <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-2xl bg-white p-4 sm:rounded-2xl" onClick={(e) => e.stopPropagation()}>
+                  <h3 className="text-base font-semibold text-gray-900">Remarks — {remarkItem.label}</h3>
+                  <div className="mt-3 flex-1 overflow-y-auto">
+                    {readRemarks(answers, remarkItem.key).length === 0 ? (
+                      <p className="text-sm text-gray-400">No remarks yet.</p>
+                    ) : (
+                      <ul className="flex flex-col gap-2">
+                        {readRemarks(answers, remarkItem.key).map((r, i) => (
+                          <li key={i} className="rounded-lg bg-gray-50 px-3 py-2">
+                            <p className="text-xs text-gray-500">
+                              <span className="font-semibold text-gray-700">{REMARK_ROLE_LABEL[r.role]}</span>
+                              {r.by && <> · {r.by}</>}
+                              {r.at > 0 && <> · {new Date(r.at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</>}
+                            </p>
+                            <p className="text-sm text-gray-900">{r.text}</p>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </div>
+                  <label className="mt-3 flex flex-col gap-1 text-xs text-gray-600">
+                    Your remark (Field Engineer)
+                    <textarea rows={3} autoFocus value={remarkText} onChange={(e) => setRemarkText(e.target.value)}
+                      className="rounded border border-gray-300 px-2 py-1.5 text-sm focus:border-brand-blue focus:outline-none" />
+                  </label>
+                  <div className="mt-3 grid grid-cols-2 gap-2">
+                    <Button type="button" variant="outline" onClick={() => setRemarkItem(null)}>Close</Button>
+                    <Button type="button" disabled={!remarkText.trim()} onClick={() => {
+                      const patch = addRemark(answers, remarkItem.key, 'fe', currentUser?.name ?? 'Field Engineer', remarkText);
+                      setEdits((p) => ({ ...p, ...patch }));
+                      setRemarkItem(null);
+                    }}>Add remark</Button>
+                  </div>
+                  <p className="mt-2 text-center text-xs text-gray-400">Tap Save on the table to keep it.</p>
+                </div>
+              </div>
+            )}
           </DialogPrimitive.Content>
         </DialogPrimitive.Portal>
       </DialogPrimitive.Root>
@@ -173,7 +217,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false }: {
 /** One table row. Photos: a small camera button; tapping it opens the uploader under the row. */
 function FieldRow({ index, label, unit, dispatched, received, onReceived, remarks, onRemarks, photoCount, disabled, photoZone }: {
   index: number; label: string; unit: string; dispatched: string; received: string;
-  onReceived: (v: string) => void; remarks: string; onRemarks: (v: string) => void;
+  onReceived: (v: string) => void; remarks: string; onRemarks: () => void;
   photoCount: number; disabled: boolean; photoZone: React.ReactNode;
 }) {
   const [showPhotos, setShowPhotos] = useState(false);
@@ -190,7 +234,11 @@ function FieldRow({ index, label, unit, dispatched, received, onReceived, remark
             className={`${cellInput} text-center`} />
         </td>
         <td className="border border-gray-200 px-1 py-1 align-middle">
-          <input value={remarks} disabled={disabled} onChange={(e) => onRemarks(e.target.value)} className={cellInput} />
+          {/* Tap to see all remarks and add one (pop-up). Shows the latest. */}
+          <button type="button" onClick={onRemarks} disabled={disabled}
+            className="flex h-9 w-full items-center rounded border border-gray-300 px-1.5 text-left text-xs text-gray-700">
+            <span className="line-clamp-2">{remarks || <span className="text-gray-400">Add…</span>}</span>
+          </button>
         </td>
         <td className="border border-gray-200 px-1 py-1 text-center align-middle">
           <button type="button" onClick={() => setShowPhotos((v) => !v)} aria-label="Photos"

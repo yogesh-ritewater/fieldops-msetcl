@@ -46,7 +46,7 @@ import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { TaskDispatchOrders } from '@/components/sites/SiteDispatchOrderSection';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
-  getDeliveryItems, completedRows, dispatchOrdersEnabled, deliveryChecklistEnabled, isDeliveryKey,
+  getDeliveryItems, completedRows, dispatchOrdersEnabled, logChangedRemarks, deliveryChecklistEnabled, isDeliveryKey,
 } from '@/lib/materialDeliveryChecklist';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -151,7 +151,8 @@ export function SiteTaskDetailDrawer({
     if (!task) return;
     setBoqSaving(true);
     try {
-      const n = await saveDeliveryChecklist(task, boqAnswers, boqPhotos, boqSurvey.quantities);
+      const stored = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value]));
+      const n = await saveDeliveryChecklist(task, logChangedRemarks(stored, boqAnswers, 'admin', currentUser?.name ?? 'Admin'), boqPhotos, boqSurvey.quantities);
       showToast(n ? 'Bill of Quantity saved' : 'No changes to save', 'success');
       setBoqOpen(false);
     } catch (err) {

@@ -7,7 +7,8 @@ import { setDispatchDate, useWarehouseDispatchOrders } from '@/hooks/useDispatch
 import { useSiteTasks } from '@/hooks/useSiteTasks';
 import { saveWarehouseCells } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
-import { getDeliveryItems, answerKey, isDeliveryKey } from '@/lib/materialDeliveryChecklist';
+import { getDeliveryItems, answerKey, isDeliveryKey, logChangedRemarks } from '@/lib/materialDeliveryChecklist';
+import { useAuthStore as useAuth } from '@/store/authStore';
 import { formatDate } from '@/lib/taskUtils';
 import { buildDeliveryPrintHtml, openDeliveryPrint } from '@/lib/deliveryPrint';
 import type { DispatchOrder } from '@/types';
@@ -79,6 +80,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
   const task = siteTasks.find((t) => t.id === order.taskId) ?? null;
   const [edits, setEdits] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const { currentUser } = useAuth();
   const [dispatchDate, setDate] = useState(order.dispatchDate ?? '');
   // Dispatch date pop-up: saved on its own Save, straight onto the DO.
   const [picking, setPicking] = useState(false);
@@ -117,7 +119,8 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
     if (!dispatchDate && !dispatchNote) { showToast('Set the dispatch date first (Schedule dispatch date)', 'error'); return; }
     setSaving(true);
     try {
-      const n = await saveWarehouseCells(task, answers);
+      const stored = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value]));
+      const n = await saveWarehouseCells(task, logChangedRemarks(stored, answers, 'warehouse', currentUser?.name ?? 'Warehouse'));
       showToast(n ? 'Saved' : 'No changes to save', 'success');
       setEdits({});
       onClose();
