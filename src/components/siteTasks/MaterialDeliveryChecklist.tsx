@@ -260,10 +260,11 @@ export function MaterialDeliveryChecklist(props: Props) {
                       <td className={cn(td, 'text-center text-gray-500')}>{i + 1}</td>
                       <td className={cn(td, 'font-medium text-gray-900')}>{item.label}</td>
                       <td className={cn(td, 'text-gray-500')}>{item.unit}</td>
-                      <td className={cn(td, 'text-right font-bold text-gray-900')}>{c.survey}</td>
-                      <td className={td}>{c.modified}</td>
-                      <td className={td}>{c.warehouse}</td>
-                      <td className={td}>{c.received}</td>
+                      {/* Read-only quantity columns are light grey; editable ones stay white. */}
+                      <td className={cn(td, 'bg-gray-100 text-right font-bold text-gray-900')}>{c.survey}</td>
+                      <td className={cn(td, !canEditAdmin && 'bg-gray-100')}>{c.modified}</td>
+                      <td className={cn(td, !canEditWarehouse && 'bg-gray-100')}>{c.warehouse}</td>
+                      <td className={cn(td, !canEditField && 'bg-gray-100')}>{c.received}</td>
                       <td className={td}>{c.serial}</td>
                       <td className={td}>{c.photos}</td>
                       <td className={td}>{c.remarks}</td>
