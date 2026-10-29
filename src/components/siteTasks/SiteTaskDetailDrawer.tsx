@@ -461,8 +461,9 @@ export function SiteTaskDetailDrawer({
             )}
 
             {/* ── Assignment ───────────────────────────────────────────── */}
-            {/* Hidden in readOnly mode (Recent Activity context) */}
-            {!isReadOnly && (
+            {/* Hidden in readOnly mode (Recent Activity context), and on tasks with
+                Dispatch Orders — there the FE is assigned in the DO form. */}
+            {!isReadOnly && !dispatchOrdersEnabled(taskType, task) && (
             <section>
               <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
                 Assignment
