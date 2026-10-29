@@ -19,7 +19,7 @@ import { cn }            from '@/lib/utils';
 import { FieldBoqChecklist } from '@/components/siteTasks/FieldBoqChecklist';
 import { SignedDeliverySection } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { deliveryChecklistEnabled, getDeliveryItems, completedRows, isDeliveryKey, missingDeliveryCells, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
+import { deliveryChecklistEnabled, getDeliveryItems, answerKey, completedRows, isDeliveryKey, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask, TaskStatus, CollectionType, SubtaskDefinition } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -284,8 +284,19 @@ export function UpdateSiteTaskDrawer({
   // Signed-copy uploads made on this page, shown at once (the task prop may lag behind).
   const [signedEdits, setSignedEdits] = useState<Record<string, string[]>>({});
   const boqPhotos: Record<string, string[]> = { ...Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))), ...signedEdits };
-  const boqReady = !hasBoq || (missingDeliveryCells(boqAnswers, boqPhotos, false).length === 0
-    && !!(boqPhotos[SIGNED_PHOTOS_KEY]?.length || boqPhotos[SIGNED_PDFS_KEY]?.length));
+  // Items that were ordered (survey or admin quantity) need a received quantity;
+  // if none were ordered, at least one received quantity is needed.
+  const v = (k: string) => (boqAnswers[k] ?? '').trim();
+  const orderedItems = getDeliveryItems().filter((it) => v(answerKey(it.key, 'survey')) || v(answerKey(it.key, 'modified')));
+  const missingItem = orderedItems.find((it) => !v(answerKey(it.key, 'received')));
+  const anyReceived = getDeliveryItems().some((it) => v(answerKey(it.key, 'received')));
+  const hasSignedCopy = !!(boqPhotos[SIGNED_PHOTOS_KEY]?.length || boqPhotos[SIGNED_PDFS_KEY]?.length);
+  const boqProblem = !hasBoq ? null
+    : missingItem ? `Enter the received quantity for "${missingItem.label}" (BOQ checklist).`
+    : !anyReceived ? 'Enter the received quantities in the BOQ checklist.'
+    : !hasSignedCopy ? 'Upload the signed copy (photo or scanned PDF).'
+    : null;
+  const boqReady = !boqProblem;
 
   // Subtasks embedded directly on the SiteTask (snapshot of project template
   // at creation time) — no taskMaster lookup needed.
@@ -783,7 +794,7 @@ export function UpdateSiteTaskDrawer({
           {/* Submit button */}
           <div className="px-5 pb-6 pt-2 border-t border-gray-100">
             {!boqReady && (
-              <p className="mb-2 text-center text-xs text-amber-700">Fill every BOQ item and upload the signed copy to submit for approval.</p>
+              <p className="mb-2 text-center text-xs text-amber-700">{boqProblem}</p>
             )}
             <Button
               className="w-full"
