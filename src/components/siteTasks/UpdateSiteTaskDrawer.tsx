@@ -500,6 +500,9 @@ export function UpdateSiteTaskDrawer({
         subtaskAnswers[s.subtaskId] = { value: val, type: s.collectionType };
       }
     }
+    // Keep the BOQ checklist (saved separately) — this write replaces the whole map.
+    for (const [k, v] of Object.entries(task.subtaskAnswers ?? {})) if (isDeliveryKey(k)) subtaskAnswers[k] = v;
+    const photosToWrite: Record<string, string[]> = { ...subtaskPhotos, ...boqPhotos };
 
     setSubmitting(true);
 
@@ -507,7 +510,7 @@ export function UpdateSiteTaskDrawer({
     if (!isOnline) {
       try {
         // Convert any blob: preview URLs → durable base64 data URIs
-        const photosForQueue     = await convertSubtaskPhotosToBase64(subtaskPhotos);
+        const photosForQueue     = await convertSubtaskPhotosToBase64(photosToWrite);
         const completionForQueue = await convertPhotosArrayToBase64(completionPhotos);
 
         await enqueue({
@@ -548,7 +551,7 @@ export function UpdateSiteTaskDrawer({
         status,
         blockedReason:    status === 'blocked' ? blockedReason.trim() : null,
         subtaskAnswers,
-        subtaskPhotos,
+        subtaskPhotos:    photosToWrite,
         completionPhotos,
         location,
         siteId:           task.siteId,
