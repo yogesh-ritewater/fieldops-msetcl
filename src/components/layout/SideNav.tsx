@@ -31,11 +31,6 @@ const warehouseItems = [
   { to: '/warehouse', label: 'Dispatch Orders', Icon: Truck },
 ];
 
-// Site Representative: dashboard to come — Home only for now.
-const siteRepItems = [
-  { to: '/site-rep', label: 'My Deliveries', Icon: Truck },
-];
-
 const adminItems = [
   { to: '/dashboard',   label: 'Home',      Icon: LayoutDashboard },
   { to: '/approvals',   label: 'Approvals', Icon: CheckSquare },
@@ -61,7 +56,6 @@ export function SideNav() {
     currentUser?.role === 'viewer'   ? viewerItems :
     currentUser?.role === 'approver' ? approverItems :
     currentUser?.role === 'warehouse' ? warehouseItems :
-    currentUser?.role === 'site_rep'  ? siteRepItems :
     fieldItems;
 
   return (

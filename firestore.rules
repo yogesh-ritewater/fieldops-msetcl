@@ -101,85 +101,6 @@ service cloud.firestore {
              .hasOnly(warehouseCellKeys());
     }
 
-    // ── Site Representatives ─────────────────────────────────────────────────────
-    //
-    // The Site Representative named on a Dispatch Order receives the material:
-    // on that order's task they may write ONLY Received Quantity, Serial No. and
-    // Remarks, plus item photos and the signed delivery copy — until the order is
-    // submitted as received. Keys must match the app (items + spare slots x1..x32).
-    function siteRepCellKeys() {
-      return [
-        'dl:rtu:received', 'dl:rtu:serial', 'dl:rtu:remarks', 'dl:router:received',
-        'dl:router:serial', 'dl:router:remarks', 'dl:gpsClock:received', 'dl:gpsClock:serial',
-        'dl:gpsClock:remarks', 'dl:switch10:received', 'dl:switch10:serial', 'dl:switch10:remarks',
-        'dl:switch16:received', 'dl:switch16:serial', 'dl:switch16:remarks', 'dl:networkPanel:received',
-        'dl:networkPanel:serial', 'dl:networkPanel:remarks', 'dl:licence:received', 'dl:licence:serial',
-        'dl:licence:remarks', 'dl:frtu:received', 'dl:frtu:serial', 'dl:frtu:remarks',
-        'dl:mfm:received', 'dl:mfm:serial', 'dl:mfm:remarks', 'dl:cmr:received',
-        'dl:cmr:serial', 'dl:cmr:remarks', 'dl:tpt:received', 'dl:tpt:serial',
-        'dl:tpt:remarks', 'dl:cat6:received', 'dl:cat6:serial', 'dl:cat6:remarks',
-        'dl:powerCable:received', 'dl:powerCable:serial', 'dl:powerCable:remarks', 'dl:cableTie:received',
-        'dl:cableTie:serial', 'dl:cableTie:remarks', 'dl:cableRed:received', 'dl:cableRed:serial',
-        'dl:cableRed:remarks', 'dl:cableYellow:received', 'dl:cableYellow:serial', 'dl:cableYellow:remarks',
-        'dl:cableBlue:received', 'dl:cableBlue:serial', 'dl:cableBlue:remarks', 'dl:cableBlack:received',
-        'dl:cableBlack:serial', 'dl:cableBlack:remarks', 'dl:x1:received', 'dl:x1:serial',
-        'dl:x1:remarks', 'dl:x2:received', 'dl:x2:serial', 'dl:x2:remarks',
-        'dl:x3:received', 'dl:x3:serial', 'dl:x3:remarks', 'dl:x4:received',
-        'dl:x4:serial', 'dl:x4:remarks', 'dl:x5:received', 'dl:x5:serial',
-        'dl:x5:remarks', 'dl:x6:received', 'dl:x6:serial', 'dl:x6:remarks',
-        'dl:x7:received', 'dl:x7:serial', 'dl:x7:remarks', 'dl:x8:received',
-        'dl:x8:serial', 'dl:x8:remarks', 'dl:x9:received', 'dl:x9:serial',
-        'dl:x9:remarks', 'dl:x10:received', 'dl:x10:serial', 'dl:x10:remarks',
-        'dl:x11:received', 'dl:x11:serial', 'dl:x11:remarks', 'dl:x12:received',
-        'dl:x12:serial', 'dl:x12:remarks', 'dl:x13:received', 'dl:x13:serial',
-        'dl:x13:remarks', 'dl:x14:received', 'dl:x14:serial', 'dl:x14:remarks',
-        'dl:x15:received', 'dl:x15:serial', 'dl:x15:remarks', 'dl:x16:received',
-        'dl:x16:serial', 'dl:x16:remarks', 'dl:x17:received', 'dl:x17:serial',
-        'dl:x17:remarks', 'dl:x18:received', 'dl:x18:serial', 'dl:x18:remarks',
-        'dl:x19:received', 'dl:x19:serial', 'dl:x19:remarks', 'dl:x20:received',
-        'dl:x20:serial', 'dl:x20:remarks', 'dl:x21:received', 'dl:x21:serial',
-        'dl:x21:remarks', 'dl:x22:received', 'dl:x22:serial', 'dl:x22:remarks',
-        'dl:x23:received', 'dl:x23:serial', 'dl:x23:remarks', 'dl:x24:received',
-        'dl:x24:serial', 'dl:x24:remarks', 'dl:x25:received', 'dl:x25:serial',
-        'dl:x25:remarks', 'dl:x26:received', 'dl:x26:serial', 'dl:x26:remarks',
-        'dl:x27:received', 'dl:x27:serial', 'dl:x27:remarks', 'dl:x28:received',
-        'dl:x28:serial', 'dl:x28:remarks', 'dl:x29:received', 'dl:x29:serial',
-        'dl:x29:remarks', 'dl:x30:received', 'dl:x30:serial', 'dl:x30:remarks',
-        'dl:x31:received', 'dl:x31:serial', 'dl:x31:remarks', 'dl:x32:received',
-        'dl:x32:serial', 'dl:x32:remarks'
-      ];
-    }
-
-    function siteRepPhotoKeys() {
-      return [
-        'dl:rtu', 'dl:router', 'dl:gpsClock', 'dl:switch10',
-        'dl:switch16', 'dl:networkPanel', 'dl:licence', 'dl:frtu',
-        'dl:mfm', 'dl:cmr', 'dl:tpt', 'dl:cat6',
-        'dl:powerCable', 'dl:cableTie', 'dl:cableRed', 'dl:cableYellow',
-        'dl:cableBlue', 'dl:cableBlack', 'dl:x1', 'dl:x2',
-        'dl:x3', 'dl:x4', 'dl:x5', 'dl:x6',
-        'dl:x7', 'dl:x8', 'dl:x9', 'dl:x10',
-        'dl:x11', 'dl:x12', 'dl:x13', 'dl:x14',
-        'dl:x15', 'dl:x16', 'dl:x17', 'dl:x18',
-        'dl:x19', 'dl:x20', 'dl:x21', 'dl:x22',
-        'dl:x23', 'dl:x24', 'dl:x25', 'dl:x26',
-        'dl:x27', 'dl:x28', 'dl:x29', 'dl:x30',
-        'dl:x31', 'dl:x32', 'dl:signed', 'dl:signedPdf'
-      ];
-    }
-
-    function isSiteRepCellWrite(taskId) {
-      let order = /databases/$(database)/documents/dispatchOrders/$(taskId);
-      return isAuthenticated()
-        && exists(order)
-        && get(order).data.get('siteRepUid', null) == request.auth.uid
-        && get(order).data.get('taskId', null) == taskId
-        && get(order).data.get('status', 'open') != 'received'
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['subtaskAnswers', 'subtaskPhotos', 'updatedAt'])
-        && request.resource.data.get('subtaskAnswers', {}).diff(resource.data.get('subtaskAnswers', {})).affectedKeys().hasOnly(siteRepCellKeys())
-        && request.resource.data.get('subtaskPhotos', {}).diff(resource.data.get('subtaskPhotos', {})).affectedKeys().hasOnly(siteRepPhotoKeys());
-    }
-
     // ── Approval-chain write integrity ─────────────────────────────────────────
     //
     // The approver branch's hasOnly([...]) fence says WHICH fields may change.
@@ -496,18 +417,11 @@ service cloud.firestore {
       allow read: if isAdmin() || isViewer()
                   || (isWarehouseUser() && myWarehouseId() != null
                       && resource.data.get('warehouseId', null) == myWarehouseId())
-                  || (isAuthenticated() && resource.data.get('siteRepUid', null) == request.auth.uid)
                   // The FE assigned to the DO's task (they receive the material).
                   || (isAuthenticated() && get(/databases/$(database)/documents/siteTasks/$(taskId)).data.get('assignedTo', null) == request.auth.uid);
       allow create, delete: if isAdmin();
-      // Admin edits anything; the named Site Representative may only mark it
-      // received (status + timestamps), once.
+      // Admin edits anything.
       allow update: if isAdmin()
-                    || (isAuthenticated()
-                        && resource.data.get('siteRepUid', null) == request.auth.uid
-                        && resource.data.get('status', 'open') != 'received'
-                        && request.resource.data.status == 'received'
-                        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'receivedAt', 'updatedAt']))
                     // The warehouse sets the dispatch date on its own DO.
                     || (isWarehouseUser() && myWarehouseId() != null
                         && resource.data.get('warehouseId', null) == myWarehouseId()
@@ -643,9 +557,7 @@ service cloud.firestore {
                              ]))
                      // Warehouse branch — Warehouse Quantity + Remarks cells of
                      // the BOQ checklist only, on its own Dispatch Order's task.
-                     || isWarehouseCellWrite(taskId)
-                     // Site Representative branch — received cells + photos only.
-                     || isSiteRepCellWrite(taskId);
+                     || isWarehouseCellWrite(taskId);
       allow delete: if isAdmin();
 
       // Immutable submission/review snapshots — written by submitSiteTaskUpdate

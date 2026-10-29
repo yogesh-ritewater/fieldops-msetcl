@@ -25,7 +25,6 @@ function Avatar({ user }: { user: User }) {
     user.role === 'approver' ? 'bg-violet-600' :
     user.role === 'viewer'   ? 'bg-slate-500' :
     user.role === 'warehouse' ? 'bg-amber-600' :
-    user.role === 'site_rep'  ? 'bg-sky-600' :
     'bg-teal-600';
 
   return (
@@ -50,7 +49,6 @@ const ROLE_BADGE_CLASS: Record<User['role'], string> = {
   viewer:   'bg-slate-100 text-slate-700',
   field:    'bg-teal-100 text-teal-700',
   warehouse: 'bg-amber-100 text-amber-800',
-  site_rep:  'bg-sky-100 text-sky-800',
 };
 
 const ROLE_BADGE_LABEL: Record<User['role'], string> = {
@@ -59,7 +57,6 @@ const ROLE_BADGE_LABEL: Record<User['role'], string> = {
   viewer:   'Viewer',
   field:    'Field Expert',
   warehouse: 'Warehouse',
-  site_rep:  'Site Representative',
 };
 
 function RoleBadge({ role }: { role: User['role'] }) {

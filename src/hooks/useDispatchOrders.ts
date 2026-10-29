@@ -116,33 +116,6 @@ export async function deleteDispatchOrder(taskId: string): Promise<void> {
   await deleteDoc(doc(db, 'dispatchOrders', taskId));
 }
 
-/** The Site Representative's Dispatch Orders, live (query constrained to siteRepUid — rules-provable). */
-export function useSiteRepDispatchOrders(uid: string | null | undefined) {
-  const [result, setResult] = useState<{ key: string; orders: DispatchOrder[]; error: string | null } | null>(null);
-  useEffect(() => {
-    if (!uid) return;
-    return onSnapshot(
-      query(collection(db, 'dispatchOrders'), where('siteRepUid', '==', uid)),
-      (snap) => setResult({
-        key: uid,
-        orders: snap.docs.map((d) => mapDispatchOrder(d.id, d.data()))
-          .sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime()),
-        error: null,
-      }),
-      (err) => { console.error('[useSiteRepDispatchOrders]', err); setResult({ key: uid, orders: [], error: err.message }); },
-    );
-  }, [uid]);
-  const ready = !!uid && result?.key === uid;
-  return { orders: ready ? result.orders : [], loading: !!uid && !ready, error: ready ? result.error : null };
-}
-
-/** Site Representative confirms the delivery received (rules allow only these fields). */
-export async function submitDispatchReceived(orderId: string): Promise<void> {
-  await updateDoc(doc(db, 'dispatchOrders', orderId), {
-    status: 'received', receivedAt: serverTimestamp(), updatedAt: serverTimestamp(),
-  });
-}
-
 /** Warehouse sets the dispatch date on its own DO (firestore.rules allow only this field). */
 export async function setDispatchDate(orderId: string, date: string | null, note: string | null = null): Promise<void> {
   await updateDoc(doc(db, 'dispatchOrders', orderId), { dispatchDate: date, dispatchNote: note, updatedAt: serverTimestamp() });

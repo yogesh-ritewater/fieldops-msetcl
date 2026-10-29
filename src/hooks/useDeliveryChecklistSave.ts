@@ -81,38 +81,6 @@ export async function saveWarehouseCells(
 }
 
 /**
- * Site Representative's save: Received Quantity, Serial No., Remarks and the
- * per-item / signed-copy photos that changed — exactly what firestore.rules
- * let a Site Representative write on their Dispatch Order's task.
- */
-export async function saveSiteRepCells(
-  task: Pick<SiteTask, 'id' | 'subtaskAnswers' | 'subtaskPhotos'>,
-  answers: Record<string, string>,
-  photos: Record<string, string[]>,
-): Promise<number> {
-  const stored = task.subtaskAnswers ?? {};
-  const storedPhotos = task.subtaskPhotos ?? {};
-  const writes: unknown[] = [];
-  for (const item of getDeliveryItems()) {
-    for (const field of ['received', 'serial', 'remarks'] as const) {
-      const k = answerKey(item.key, field);
-      const v = (answers[k] ?? '').trim();
-      if (v === (stored[k]?.value ?? '')) continue;
-      writes.push(new FieldPath('subtaskAnswers', k), v ? { value: v, type: 'text' } : deleteField());
-    }
-  }
-  for (const [k, urls] of Object.entries(photos)) {
-    if (!isDeliveryKey(k)) continue;
-    if (JSON.stringify(urls ?? []) === JSON.stringify(storedPhotos[k] ?? [])) continue;
-    writes.push(new FieldPath('subtaskPhotos', k), urls?.length ? urls : deleteField());
-  }
-  if (writes.length === 0) return 0;
-  const [first, firstValue, ...rest] = writes;
-  await updateDoc(doc(db, 'siteTasks', task.id), first as FieldPath, firstValue, ...rest, 'updatedAt', serverTimestamp());
-  return writes.length / 2;
-}
-
-/**
  * FE saves need the task in an engineer-writable status (firestore.rules:
  * in_progress / pending_approval / blocked). A fresh task is 'pending', so the
  * FE's first BOQ save moves it to In Progress in the same write.

@@ -157,7 +157,6 @@ export function CreateUserModal({ open, onClose }: CreateUserModalProps) {
                   <SelectItem value="viewer">Viewer (read-only)</SelectItem>
                   <SelectItem value="admin">Admin</SelectItem>
                   <SelectItem value="warehouse">Warehouse</SelectItem>
-                  <SelectItem value="site_rep">Site Representative</SelectItem>
                 </SelectContent>
               </Select>
             </div>

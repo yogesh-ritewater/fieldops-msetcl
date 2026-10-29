@@ -8,9 +8,8 @@
 /**
  * 'warehouse' — staff at one dispatch warehouse; sees the Dispatch Orders
  *               assigned to that warehouse and fills Warehouse Quantity + Remarks.
- * 'site_rep'  — Site Representative, named on a Dispatch Order (dashboard to come).
  */
-export type UserRole = 'admin' | 'approver' | 'field' | 'viewer' | 'warehouse' | 'site_rep';
+export type UserRole = 'admin' | 'approver' | 'field' | 'viewer' | 'warehouse';
 
 /** Firestore user document — used by the Team Management feature. */
 export interface User {

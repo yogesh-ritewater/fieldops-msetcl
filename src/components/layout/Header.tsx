@@ -129,14 +129,12 @@ export function Header() {
                   currentUser?.role === 'approver' ? 'bg-violet-500' :
                   currentUser?.role === 'viewer' ? 'bg-slate-500' :
                   currentUser?.role === 'warehouse' ? 'bg-amber-600' :
-                  currentUser?.role === 'site_rep' ? 'bg-sky-600' :
                   'bg-brand-green'
                 }`}>
                   {currentUser?.role === 'admin' ? 'Admin' :
                    currentUser?.role === 'approver' ? 'Approver' :
                    currentUser?.role === 'viewer' ? 'Viewer' :
                    currentUser?.role === 'warehouse' ? `Warehouse${currentUser.warehouseName ? ` · ${currentUser.warehouseName}` : ''}` :
-                   currentUser?.role === 'site_rep' ? 'Site Representative' :
                    'Field Expert'}
                 </span>
               </div>

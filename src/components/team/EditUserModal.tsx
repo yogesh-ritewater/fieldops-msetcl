@@ -32,11 +32,10 @@ const ROLE_LABELS: Record<UserRole, string> = {
   viewer:   'Viewer (read-only)',
   admin:    'Admin',
   warehouse: 'Warehouse',
-  site_rep:  'Site Representative',
 };
 
 // Select order mirrors CreateUserModal.
-const ROLE_ORDER: UserRole[] = ['field', 'approver', 'viewer', 'admin', 'warehouse', 'site_rep'];
+const ROLE_ORDER: UserRole[] = ['field', 'approver', 'viewer', 'admin', 'warehouse'];
 
 interface EditUserModalProps {
   user:    User | null;
