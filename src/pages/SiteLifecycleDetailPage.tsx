@@ -193,6 +193,7 @@ function DispatchOrderBlock({ task }: { task: SiteTask }) {
       <div className="grid grid-cols-2 gap-x-6 gap-y-4 rounded-xl bg-gray-50 px-4 py-4 sm:grid-cols-4">
         <Field label="Warehouse"           value={order.warehouseName} />
         <Field label="DO created"          value={formatDateTime(order.createdAt)} />
+        <Field label="Dispatch date"       value={order.dispatchDate ? new Date(order.dispatchDate + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : (order.dispatchNote || '—')} />
         <Field label="Task"                value={order.taskCode} />
       </div>
       {items.length > 0 && (
