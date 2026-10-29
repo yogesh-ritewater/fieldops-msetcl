@@ -218,18 +218,21 @@ function AwaitingApprovalView({ task }: { task: SiteTask }) {
  * current answer matches showWhen.value (case-insensitive, trimmed).
  */
 /**
- * Material Delivery stage display (not clickable): In Progress until the FE
- * submits, then Submit for Approval turns green.
+ * Material Delivery stage display (not clickable): In Progress (blue) until the
+ * FE submits; then yellow while awaiting approval, green once approved.
  */
-function BoqStageIndicator({ submitted }: { submitted: boolean }) {
+function BoqStageIndicator({ stage }: { stage: 'progress' | 'pending' | 'approved' }) {
+  const box = 'flex-1 rounded-md border px-2 py-2 text-center text-sm font-medium';
+  const idle = 'border-gray-200 bg-white text-gray-400';
   return (
     <div>
       <p className="text-sm font-semibold text-gray-700 mb-2">Status</p>
       <div className="flex gap-2">
-        <div className={cn('flex-1 rounded-md border px-2 py-2 text-center text-sm font-medium',
-          submitted ? 'border-gray-200 bg-white text-gray-400' : 'border-brand-blue bg-brand-blue text-white')}>In Progress</div>
-        <div className={cn('flex-1 rounded-md border px-2 py-2 text-center text-sm font-medium',
-          submitted ? 'border-green-600 bg-green-600 text-white' : 'border-gray-200 bg-white text-gray-400')}>Submit for Approval</div>
+        <div className={cn(box, stage === 'progress' ? 'border-brand-blue bg-brand-blue text-white' : idle)}>In Progress</div>
+        <div className={cn(box, stage === 'pending' ? 'border-amber-400 bg-amber-400 text-white'
+          : stage === 'approved' ? 'border-green-600 bg-green-600 text-white' : idle)}>
+          {stage === 'approved' ? 'Approved' : 'Submit for Approval'}
+        </div>
       </div>
     </div>
   );
@@ -575,7 +578,7 @@ export function UpdateSiteTaskDrawer({
           {/* ── Completed/Pending-approval: read-only view  /  Editable form ── */}
           {isReadOnly ? (
             <div className="flex-1 overflow-y-auto mt-4">
-              {hasBoq && !isCompleted && <div className="mb-4 px-5"><BoqStageIndicator submitted /></div>}
+              {hasBoq && <div className="mb-4 px-5"><BoqStageIndicator stage={isCompleted ? 'approved' : 'pending'} /></div>}
               {isCompleted ? <CompletedTaskView task={task} /> : <AwaitingApprovalView task={task} />}
             </div>
           ) : (
@@ -625,7 +628,7 @@ export function UpdateSiteTaskDrawer({
             </div>
 
             {/* Status selector */}
-            {hasBoq ? <BoqStageIndicator submitted={false} /> : (
+            {hasBoq ? <BoqStageIndicator stage="progress" /> : (
             <div>
               <p className="text-sm font-semibold text-gray-700 mb-2">Status</p>
               <div className="flex gap-2">
