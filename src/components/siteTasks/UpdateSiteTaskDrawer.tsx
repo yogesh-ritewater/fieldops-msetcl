@@ -18,7 +18,7 @@ import { PhotoZone }     from '@/components/photos/PhotoZone';
 import { cn }            from '@/lib/utils';
 import { FieldBoqChecklist } from '@/components/siteTasks/FieldBoqChecklist';
 import { SignedDeliverySection } from '@/components/siteTasks/MaterialDeliveryChecklist';
-import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
+import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { deliveryChecklistEnabled, completedRows, isDeliveryKey, missingDeliveryCells, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask, TaskStatus, CollectionType, SubtaskDefinition } from '@/types';
 
@@ -684,7 +684,7 @@ export function UpdateSiteTaskDrawer({
                 <SignedDeliverySection
                   photos={Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k)))}
                   onPhotos={(k, urls) => {
-                    saveDeliveryChecklist(task, {}, { [k]: urls }, {})
+                    saveFieldDeliveryChecklist(task, {}, { [k]: urls })
                       .catch((err) => showToast(err instanceof Error ? err.message : 'Could not save the signed copy', 'error'));
                   }}
                   canEdit disabled={submitting}

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
 import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
-import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
+import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
   getDeliveryItems, answerKey, isDeliveryKey, completedRows, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY,
@@ -41,7 +41,7 @@ export function FieldBoqChecklist({ task, open, onClose }: { task: SiteTask; ope
   async function save() {
     setBusy(true);
     try {
-      const n = await saveDeliveryChecklist(task, answers, photos, {});
+      const n = await saveFieldDeliveryChecklist(task, answers, photos);
       setEdits({}); setPhotoEdits({});
       showToast(n ? 'Saved' : 'Nothing new to save', 'success');
       onClose();

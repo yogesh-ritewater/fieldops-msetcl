@@ -111,3 +111,19 @@ export async function saveSiteRepCells(
   await updateDoc(doc(db, 'siteTasks', task.id), first as FieldPath, firstValue, ...rest, 'updatedAt', serverTimestamp());
   return writes.length / 2;
 }
+
+/**
+ * FE saves need the task in an engineer-writable status (firestore.rules:
+ * in_progress / pending_approval / blocked). A fresh task is 'pending', so the
+ * FE's first BOQ save moves it to In Progress in the same write.
+ */
+export async function saveFieldDeliveryChecklist(
+  task: Pick<SiteTask, 'id' | 'status' | 'subtaskAnswers' | 'subtaskPhotos'>,
+  answers: Record<string, string>,
+  photos: Record<string, string[]>,
+): Promise<number> {
+  if (!['in_progress', 'pending_approval', 'blocked'].includes(task.status)) {
+    await updateDoc(doc(db, 'siteTasks', task.id), { status: 'in_progress', updatedAt: serverTimestamp() });
+  }
+  return saveDeliveryChecklist(task, answers, photos, {});
+}
