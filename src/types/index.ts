@@ -171,6 +171,8 @@ export interface DispatchOrder {
   receivedAt: Date | null;
   /** Set by the warehouse (YYYY-MM-DD); printed on the delivery PDF. */
   dispatchDate: string | null;
+  /** False until the Project Manager saves the BOQ checklist; the warehouse sees only released DOs. */
+  released: boolean;
   /** Reason when no dispatch date can be given (printed in its place). */
   dispatchNote: string | null;
   createdAt: Date;

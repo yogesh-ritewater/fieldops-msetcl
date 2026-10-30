@@ -32,6 +32,7 @@ function mapDispatchOrder(id: string, x: DocumentData): DispatchOrder {
     dispatchNote:  x['dispatchNote'] ?? null,
     createdAt:     x['createdAt']?.toDate?.() ?? new Date(),
     createdBy:     x['createdBy'] ?? '',
+    released:      x['released'] !== false,   // older DOs (no field) count as released
     updatedAt:     x['updatedAt']?.toDate?.() ?? new Date(),
   };
 }
@@ -107,7 +108,8 @@ export async function saveDispatchOrder(input: DispatchOrderInput, uid: string, 
     siteRepUid:    input.siteRep?.uid ?? null,
     siteRepName:   input.siteRep?.name ?? null,
     updatedAt:     serverTimestamp(),
-    ...(isNew ? { createdAt: serverTimestamp(), createdBy: uid } : {}),
+    // A new DO is held back from the warehouse until the PM saves the BOQ checklist.
+    ...(isNew ? { createdAt: serverTimestamp(), createdBy: uid, released: false } : {}),
   }, { merge: true });
 }
 
@@ -119,4 +121,9 @@ export async function deleteDispatchOrder(taskId: string): Promise<void> {
 /** Warehouse sets the dispatch date on its own DO (firestore.rules allow only this field). */
 export async function setDispatchDate(orderId: string, date: string | null, note: string | null = null): Promise<void> {
   await updateDoc(doc(db, 'dispatchOrders', orderId), { dispatchDate: date, dispatchNote: note, updatedAt: serverTimestamp() });
+}
+
+/** Project Manager saved the BOQ: the DO now shows on the warehouse dashboard. */
+export async function releaseDispatchOrder(orderId: string): Promise<void> {
+  await updateDoc(doc(db, 'dispatchOrders', orderId), { released: true, updatedAt: serverTimestamp() });
 }

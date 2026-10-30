@@ -42,7 +42,7 @@ import { ClipboardList } from 'lucide-react';
 import { useProjectStore } from '@/store/projectStore';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
 import { saveDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
+import { releaseDispatchOrder, useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { TaskDispatchOrders } from '@/components/sites/SiteDispatchOrderSection';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
@@ -164,7 +164,8 @@ export function SiteTaskDetailDrawer({
     try {
       const stored = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value]));
       const n = await saveDeliveryChecklist(task, logChangedRemarks(stored, boqShown, 'admin', currentUser?.name ?? 'Admin'), boqPhotos, boqSurvey.quantities);
-      showToast(n ? 'Bill of Quantity saved' : 'No changes to save', 'success');
+      if (dispatchOrder && !dispatchOrder.released) await releaseDispatchOrder(dispatchOrder.id);
+      showToast(dispatchOrder && !dispatchOrder.released ? 'Saved — Dispatch Order sent to the warehouse' : n ? 'Bill of Quantity saved' : 'No changes to save', 'success');
       setBoqOpen(false);
     } catch (err) {
       console.error('[SiteTaskDetailDrawer] BOQ save failed:', err);

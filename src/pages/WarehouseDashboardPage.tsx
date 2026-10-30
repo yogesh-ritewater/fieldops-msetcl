@@ -20,7 +20,9 @@ import type { DispatchOrder } from '@/types';
  */
 export function WarehouseDashboardPage() {
   const { currentUser } = useAuthStore();
-  const { orders, loading, error } = useWarehouseDispatchOrders(currentUser?.warehouseId);
+  const { orders: allOrders, loading, error } = useWarehouseDispatchOrders(currentUser?.warehouseId);
+  // Only DOs the Project Manager has released (saved the BOQ checklist).
+  const orders = allOrders.filter((o) => o.released);
   const [openOrder, setOpenOrder] = useState<DispatchOrder | null>(null);
 
   if (!currentUser?.warehouseId) {

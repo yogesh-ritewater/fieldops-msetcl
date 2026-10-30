@@ -227,6 +227,9 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
           <div className="min-w-0 flex-1 text-sm">
             <p className="font-medium text-gray-900">From: {order.warehouseName}</p>
             <p className="text-xs text-gray-500">Field Engineer: {boqTask.assignedToName ?? 'Not assigned yet'}</p>
+            {!order.released && (
+              <p className="text-xs font-medium text-amber-700">Not sent to the warehouse yet — open the BOQ checklist and Save.</p>
+            )}
             <p className="text-xs text-gray-400">Created {formatDate(order.createdAt)}{order.taskCode ? ` · ${order.taskCode}` : ''}</p>
           </div>
           {confirmDelete ? (
