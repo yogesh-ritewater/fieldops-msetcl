@@ -659,6 +659,9 @@ export function SiteTaskDetailDrawer({
                         task.subtaskPhotos ?? {},
                       )}/{getDeliveryItems().length} items received · survey, admin, warehouse & received quantities
                     </span>
+                    {dispatchOrder && !dispatchOrder.released && !isReadOnly && (
+                      <span className="mt-1 block text-xs font-medium text-amber-700">Open and Save the BOQ to send the Dispatch Order to the warehouse.</span>
+                    )}
                   </span>
                   <span className="text-xs font-medium text-brand-blue">Open</span>
                 </button>
@@ -903,6 +906,11 @@ export function SiteTaskDetailDrawer({
             open={boqOpen}
             onClose={() => { if (!boqSaving) setBoqOpen(false); }}
             mode={isReadOnly ? 'view' : 'admin'}
+            headerExtra={dispatchOrder && !dispatchOrder.released && !isReadOnly ? (
+              <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
+                Save to send this DO to the warehouse
+              </span>
+            ) : undefined}
             orderedOnly={dispatchOrder?.additional ?? false}
             title={`${task.siteName ?? task.siteCode} · ${task.taskCode}`}
             answers={boqShown}
