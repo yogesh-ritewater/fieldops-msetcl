@@ -10,7 +10,7 @@ import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
 import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
 import { MaterialDeliveryChecklist } from '@/components/siteTasks/MaterialDeliveryChecklist';
 import {
-  getDeliveryItems, answerKey, photoKey, isDeliveryKey, completedRows, readRemarks, addRemark, REMARK_ROLE_LABEL, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY,
+  getDeliveryItems, answerKey, photoKey, isDeliveryKey, completedRows, readRemarks, addRemark, REMARK_ROLE_LABEL,
 } from '@/lib/materialDeliveryChecklist';
 import { buildDeliveryPrintHtml, openDeliveryPrint } from '@/lib/deliveryPrint';
 import { useAuthStore } from '@/store/authStore';
@@ -19,7 +19,7 @@ import type { SiteTask } from '@/types';
 /**
  * FE's receive form on the Material Delivery task — the BOQ checklist the
  * Site Representative used to fill: Received Quantity, Serial No. (scanner),
- * photos, remarks and the signed copy. Saved onto the task itself.
+ * photos and remarks. Saved onto the task itself.
  */
 export function FieldBoqChecklist({ task, open, onClose, readOnly = false, onSubmit }: {
   task: SiteTask; open: boolean; onClose: () => void;
@@ -63,7 +63,6 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false, onSub
     dispatchDate: order?.dispatchDate ?? null,
     dispatchNote: order?.dispatchNote ?? null,
   };
-  const hasSigned = !!(photos[SIGNED_PHOTOS_KEY]?.length || photos[SIGNED_PDFS_KEY]?.length);
   const ordered = order?.additional ?? false;
 
   async function save() {
@@ -279,7 +278,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false, onSub
       footer={(
         <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center sm:justify-end">
           <p className="text-xs text-gray-500 sm:mr-auto">
-            {completedRows(answers, photos, true, false)}/{getDeliveryItems().length} items filled · signed copy {hasSigned ? 'uploaded' : 'missing'}
+            {completedRows(answers, photos, true, false)}/{getDeliveryItems().length} items filled
           </p>
           <div className="grid grid-cols-2 gap-2 sm:flex">
             {!readOnly && <Button type="button" size="sm" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save'}</Button>}

@@ -9,9 +9,8 @@ import {
 import { BarcodeScanDialog } from './BarcodeScanDialog';
 import { useDeliveryItems } from '@/hooks/useDeliveryItems';
 import type { DeliveryItem } from '@/lib/materialDeliveryChecklist';
-import { SignedPdfAttach } from '@/components/survey/SignedPdfAttach';
 import { buildDeliveryPrintHtml, openDeliveryPrint, type DeliveryPrintInfo } from '@/lib/deliveryPrint';
-import { SIGNED_PDFS_KEY, SIGNED_PHOTOS_KEY, readRemarks, REMARK_ROLE_LABEL } from '@/lib/materialDeliveryChecklist';
+import { readRemarks, REMARK_ROLE_LABEL } from '@/lib/materialDeliveryChecklist';
 
 /**
  * Who is filling the checklist:
@@ -43,7 +42,7 @@ interface Props {
   docInfo: DeliveryPrintInfo;
   /** Additional DO: outside admin mode, show only items with a Recommended-by-Project-Manager quantity. */
   orderedOnly?: boolean;
-  /** FE task: no header PDF button, and the signed copy is uploaded on the task page. */
+  /** FE task: no header PDF button. */
   compact?: boolean;
   /** Extra controls in the top strip (e.g. the warehouse's dispatch date). */
   headerExtra?: ReactNode;
@@ -394,51 +393,3 @@ export function MaterialDeliveryChecklist(props: Props) {
   );
 }
 
-/** Signed delivery confirmation: the printed PDF, signed on paper and uploaded back. */
-export function SignedDeliverySection({ photos, onPhotos, canEdit, disabled, taskCode, taskId, siteCode }: {
-  photos: Record<string, string[]>; onPhotos: (key: string, urls: string[]) => void;
-  canEdit: boolean; disabled: boolean; taskCode: string; taskId: string; siteCode: string;
-}) {
-  return (
-      <section className="ml-auto mt-3 w-full max-w-xl rounded-lg border border-gray-200 bg-white p-2.5">
-        <h3 className="text-sm font-semibold text-gray-900">Signed delivery confirmation</h3>
-        <p className="mb-2 text-xs text-gray-500">
-          Print the PDF, get it signed by the Field Engineer and the Substation Representative, then upload a photo or scan of the signed copy.
-        </p>
-        <div className="grid gap-2 sm:grid-cols-2">
-          <div>
-            <p className="mb-1 text-xs font-medium text-gray-600">Photo</p>
-            {canEdit ? (
-              <PhotoZone
-                label="Signed copy photos"
-                photos={photos[SIGNED_PHOTOS_KEY] ?? []}
-                onPhotosChange={(urls) => onPhotos(SIGNED_PHOTOS_KEY, urls)}
-                disabled={disabled}
-                taskNum={taskCode}
-                taskId={taskId}
-                subtaskId="dl-signed"
-                photoType="subtask"
-              />
-            ) : (photos[SIGNED_PHOTOS_KEY]?.length ? (
-              <div className="flex flex-wrap gap-2">
-                {(photos[SIGNED_PHOTOS_KEY] ?? []).map((url) => (
-                  <a key={url} href={url} target="_blank" rel="noopener noreferrer">
-                    <img src={url} alt="" className="h-24 w-24 rounded-md border border-gray-200 object-cover" />
-                  </a>
-                ))}
-              </div>
-            ) : <p className="text-sm text-gray-400">Not uploaded yet.</p>)}
-          </div>
-          <div>
-            <p className="mb-1 text-xs font-medium text-gray-600">Or scanned PDF</p>
-            <SignedPdfAttach
-              pdfs={photos[SIGNED_PDFS_KEY] ?? []}
-              onChange={(urls) => onPhotos(SIGNED_PDFS_KEY, urls)}
-              siteCode={siteCode}
-              readOnly={!canEdit || disabled}
-            />
-          </div>
-        </div>
-      </section>
-  );
-}

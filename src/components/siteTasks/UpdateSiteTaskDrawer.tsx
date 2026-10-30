@@ -17,9 +17,7 @@ import { ChecklistItem } from '@/components/tasks/checklist/ChecklistItem';
 import { PhotoZone }     from '@/components/photos/PhotoZone';
 import { cn }            from '@/lib/utils';
 import { FieldBoqChecklist } from '@/components/siteTasks/FieldBoqChecklist';
-import { SignedDeliverySection } from '@/components/siteTasks/MaterialDeliveryChecklist';
-import { saveFieldDeliveryChecklist } from '@/hooks/useDeliveryChecklistSave';
-import { deliveryChecklistEnabled, getDeliveryItems, answerKey, /* photoKey, */ completedRows, isDeliveryKey, SIGNED_PHOTOS_KEY, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
+import { deliveryChecklistEnabled, getDeliveryItems, answerKey, /* photoKey, */ completedRows, isDeliveryKey, SIGNED_PDFS_KEY } from '@/lib/materialDeliveryChecklist';
 import type { SiteTask, TaskStatus, CollectionType, SubtaskDefinition } from '@/types';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -279,11 +277,9 @@ export function UpdateSiteTaskDrawer({
   // BOQ receive checklist (Material Delivery): opens as its own page.
   const hasBoq = deliveryChecklistEnabled(undefined, task);
   const [boqOpen, setBoqOpen] = useState(false);
-  // Submit for Approval stays disabled until every item is filled and the signed copy is uploaded.
+  // Submit for Approval stays disabled until every ordered item is filled.
   const boqAnswers = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).filter(([k]) => isDeliveryKey(k)).map(([k, v]) => [k, v.value]));
-  // Signed-copy uploads made on this page, shown at once (the task prop may lag behind).
-  const [signedEdits, setSignedEdits] = useState<Record<string, string[]>>({});
-  const boqPhotos: Record<string, string[]> = { ...Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))), ...signedEdits };
+  const boqPhotos: Record<string, string[]> = { ...Object.fromEntries(Object.entries(task.subtaskPhotos ?? {}).filter(([k]) => isDeliveryKey(k))) };
   // Items that were ordered (survey or admin quantity) need a received quantity;
   // if none were ordered, at least one received quantity is needed.
   const v = (k: string) => (boqAnswers[k] ?? '').trim();
@@ -295,12 +291,10 @@ export function UpdateSiteTaskDrawer({
   const anyReceived = getDeliveryItems().some((it) => filled(it.key));
   // Items marked 'Serial required' (e.g. Station RTU) need their serial no. once ordered.
   const missingSerial = orderedItems.find((it) => it.serial === 'required' && !v(answerKey(it.key, 'serial')));
-  const hasSignedCopy = !!(boqPhotos[SIGNED_PHOTOS_KEY]?.length || boqPhotos[SIGNED_PDFS_KEY]?.length);
   const boqProblem = !hasBoq ? null
     : missingItem ? `Enter the received quantity for "${missingItem.label}" (BOQ checklist).`
     : missingSerial ? `Enter the serial no. for "${missingSerial.label}" (BOQ checklist).`
     : !anyReceived ? 'Enter the received quantities in the BOQ checklist.'
-    : !hasSignedCopy ? 'Upload the signed copy (photo or scanned PDF).'
     : null;
   const boqReady = !boqProblem;
 
@@ -723,17 +717,6 @@ export function UpdateSiteTaskDrawer({
                     false, // item photos off for now (was: true, false)
                   )}/{getDeliveryItems().length} filled)
                 </Button>
-                {/* Signed copy is uploaded here and saved straight onto the task. */}
-                <SignedDeliverySection
-                  photos={boqPhotos}
-                  onPhotos={(k, urls) => {
-                    setSignedEdits((p) => ({ ...p, [k]: urls }));
-                    saveFieldDeliveryChecklist(task, {}, { [k]: urls })
-                      .catch((err) => showToast(err instanceof Error ? err.message : 'Could not save the signed copy', 'error'));
-                  }}
-                  canEdit disabled={submitting}
-                  taskCode={task.taskCode} taskId={task.id} siteCode={task.siteCode}
-                />
               </div>
             )}
 
