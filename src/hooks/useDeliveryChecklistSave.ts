@@ -103,7 +103,8 @@ export async function saveFieldDeliveryChecklist(
  */
 export async function clearDeliveryProgress(task: Pick<SiteTask, 'id' | 'subtaskAnswers' | 'subtaskPhotos'>): Promise<void> {
   const writes: unknown[] = [];
-  const keep = (k: string) => k.endsWith(':survey') || k.endsWith(':modified');
+  // Only the survey snapshot is kept; PM / warehouse / received start blank.
+  const keep = (k: string) => k.endsWith(':survey');
   for (const k of Object.keys(task.subtaskAnswers ?? {})) {
     if (isDeliveryKey(k) && !keep(k)) writes.push(new FieldPath('subtaskAnswers', k), deleteField());
   }

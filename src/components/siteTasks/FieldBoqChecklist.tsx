@@ -48,8 +48,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false, onSub
   if (!readOnly) {
     for (const it of getDeliveryItems()) {
       const rk = answerKey(it.key, 'received');
-      // Warehouse figure, else the admin's (if the warehouse has not saved yet).
-      const wh = (answers[answerKey(it.key, 'warehouse')] ?? '').trim() || (answers[answerKey(it.key, 'modified')] ?? '').trim();
+      const wh = (answers[answerKey(it.key, 'warehouse')] ?? '').trim();
       if (!(answers[rk] ?? '').trim() && wh) answers[rk] = wh;
     }
   }
@@ -146,7 +145,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false, onSub
                         serial={it.serial === 'none' ? null : (answers[answerKey(it.key, 'serial')] ?? '')}
                         serialRequired={it.serial === 'required'}
                         onSerial={() => { setSerialText(answers[answerKey(it.key, 'serial')] ?? ''); setSerialItem({ key: it.key, label: it.label, required: it.serial === 'required' }); }}
-                        dispatched={answers[answerKey(it.key, 'warehouse')] || answers[answerKey(it.key, 'modified')] || ''}
+                        dispatched={answers[answerKey(it.key, 'warehouse')] ?? ''}
                         received={answers[answerKey(it.key, 'received')] ?? ''}
                         onReceived={(v) => setEdits((p) => ({ ...p, [answerKey(it.key, 'received')]: v }))}
                         remarks={answers[answerKey(it.key, 'remarks')] ?? ''}
