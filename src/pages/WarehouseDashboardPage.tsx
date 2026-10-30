@@ -90,6 +90,13 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
   const [dispatchDate, setDate] = useState(order.dispatchDate ?? '');
   // Dispatch date pop-up: saved on its own Save, straight onto the DO.
   const [picking, setPicking] = useState(false);
+  // Dispatch date only once every ordered item's Warehouse Dispatch Qty is filled AND saved.
+  const storedVal = (k: string) => (task?.subtaskAnswers?.[k]?.value ?? '').trim();
+  const orderedKeys = getDeliveryItems().map((it) => it.key)
+    .filter((k) => storedVal(answerKey(k, 'modified')) || (!order.additional && storedVal(answerKey(k, 'survey'))));
+  const boqSaved = !!task && orderedKeys.length > 0
+    && orderedKeys.every((k) => storedVal(answerKey(k, 'warehouse')))
+    && Object.keys(edits).length === 0;
   const [dispatchNote, setNote] = useState(order.dispatchNote ?? '');
   const [draftNote, setDraftNote] = useState('');
   const [draftDate, setDraftDate] = useState('');
@@ -129,15 +136,14 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
 
   async function save() {
     if (!task) return;
-    // Dispatch date is mandatory (or a reason why there is none).
-    if (!dispatchDate && !dispatchNote) { showToast('Set the dispatch date first (Schedule dispatch date)', 'error'); return; }
+    // Order: fill & Save quantities first, then Schedule dispatch date (mandatory before dispatch).
     setSaving(true);
     try {
       const stored = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value]));
       const n = await saveWarehouseCells(task, logChangedRemarks(stored, answers, 'warehouse', currentUser?.name ?? 'Warehouse'));
       showToast(n ? 'Saved' : 'No changes to save', 'success');
       setEdits({});
-      onClose();
+      // Stay open: next step is Schedule dispatch date (enabled once saved).
     } catch (err) {
       console.error('[WarehouseChecklist] save failed:', err);
       showToast(err instanceof Error ? err.message : 'Could not save', 'error');
@@ -175,7 +181,12 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
       }}
       headerExtra={(
         <>
+          {!boqSaved && !dispatchDate && !dispatchNote && (
+            <span className="hidden shrink-0 text-xs text-amber-700 sm:inline">Fill & Save all quantities first</span>
+          )}
           <Button type="button" size="sm" variant="outline" className="shrink-0"
+            disabled={!boqSaved && !dispatchDate && !dispatchNote}
+            title={boqSaved ? undefined : 'Fill every Warehouse Dispatch Quantity and Save first'}
             onClick={() => { setDraftDate(dispatchDate); setDraftNote(dispatchNote); setPicking(true); }}>
             {dispatchDate ? `Dispatch: ${formatDate(new Date(dispatchDate + 'T00:00:00'))}` : dispatchNote ? 'Dispatch: no date' : 'Schedule dispatch date *'}
           </Button>
