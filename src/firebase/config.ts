@@ -25,4 +25,7 @@ export const db = initializeFirestore(app, {
   localCache: persistentLocalCache({
     tabManager: persistentMultipleTabManager(),
   }),
+  // Slow / mobile / proxied networks: fall back to long-polling when the
+  // streaming connection cannot be kept open (otherwise reads hang there).
+  experimentalAutoDetectLongPolling: true,
 });
