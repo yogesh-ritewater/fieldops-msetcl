@@ -200,7 +200,7 @@ function DispatchOrderBlock({ task }: { task: SiteTask }) {
         <div className="mt-2 overflow-x-auto rounded-xl border border-gray-200">
           <table className="w-full text-sm">
             <thead className="bg-gray-50 text-xs text-gray-500">
-              <tr><th className="px-3 py-2 text-left">Item</th><th className="px-3 py-2 text-right">Modified by Admin</th>
+              <tr><th className="px-3 py-2 text-left">Item</th><th className="px-3 py-2 text-right">Recommended by Project Manager</th>
                 <th className="px-3 py-2 text-right">Warehouse Dispatch Qty</th><th className="px-3 py-2 text-right">Received</th></tr>
             </thead>
             <tbody>

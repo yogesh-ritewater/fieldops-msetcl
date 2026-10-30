@@ -145,7 +145,7 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
       }
       // Copy the survey quantities onto the checklist (only cells not yet set).
       if (boqTask && !survey.loading) {
-        // Saving the DO fills Modified by Admin, Warehouse Dispatch and Received
+        // Saving the DO fills Recommended by Project Manager, Warehouse Dispatch and Received
         // with the survey quantity (only cells still empty). Each user then edits
         // just their own column (admin / warehouse / FE).
         const modified: Record<string, string> = {};
@@ -260,7 +260,7 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
 /**
  * "+ Additional DO" pop-up: the admin picks items (by entering a quantity) and
  * a warehouse. Creates a new Additional DO task, writes the quantities as
- * "Modified by Admin", and creates its Dispatch Order — all in one go.
+ * "Recommended by Project Manager", and creates its Dispatch Order — all in one go.
  */
 function AdditionalDoDialog({ site, template, seq, onClose }: {
   site: Site; template: TaskTemplate; seq: number; onClose: () => void;

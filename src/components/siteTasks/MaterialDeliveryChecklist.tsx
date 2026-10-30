@@ -41,7 +41,7 @@ interface Props {
   taskId: string;
   /** Substation / task details printed at the top of the PDF. */
   docInfo: DeliveryPrintInfo;
-  /** Additional DO: outside admin mode, show only items with a Modified-by-Admin quantity. */
+  /** Additional DO: outside admin mode, show only items with a Recommended-by-Project-Manager quantity. */
   orderedOnly?: boolean;
   /** FE task: no header PDF button, and the signed copy is uploaded on the task page. */
   compact?: boolean;
@@ -238,7 +238,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                     ['Item', 'min-w-[170px] text-left'],
                     ['Unit', 'w-14 text-left'],
                     ['Required as per Survey', 'w-[88px] text-right'],
-                    ['Modified by Admin', 'w-[88px] text-right'],
+                    ['Recommended by Project Manager', 'w-[88px] text-right'],
                     ['Warehouse Dispatch Quantity', 'w-[88px] text-right'],
                     ['Received Quantity', 'w-[88px] text-right'],
                     ['Serial No.', 'min-w-[170px] text-left'],
@@ -293,7 +293,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                         <span className={label}>Required as per Survey</span>
                         <span className="block text-sm font-bold text-gray-900">{c.survey}</span>
                       </div>
-                      <div><span className={label}>Modified by Admin</span>{c.modified}</div>
+                      <div><span className={label}>Recommended by Project Manager</span>{c.modified}</div>
                       <div><span className={label}>Warehouse Dispatch Quantity</span>{c.warehouse}</div>
                       <div>
                         <span className={label}>Received Quantity {canEditField ? req : null}</span>

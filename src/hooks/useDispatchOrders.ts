@@ -86,7 +86,7 @@ export interface DispatchOrderInput {
   task: { id: string; taskCode: string };
   warehouse: { id: string; name: string };
   siteRep: { uid: string; name: string } | null;
-  /** Additional DO — only the items the admin ordered (Modified by Admin qty) are dispatched. */
+  /** Additional DO — only the items the admin ordered (Recommended by Project Manager qty) are dispatched. */
   additional: boolean;
 }
 

@@ -135,7 +135,7 @@ export function SiteTaskDetailDrawer({
     currentUser ? { uid: currentUser.uid, role: currentUser.role } : null,
     hasBoqChecklist && boqOpen,
   );
-  // Modified by Admin starts pre-filled with the survey quantity (editable).
+  // Recommended by Project Manager starts pre-filled with the survey quantity (editable).
   // Not on an Additional DO, where only the items the admin orders get one.
   const boqShown: Record<string, string> = { ...boqAnswers };
   if (!dispatchOrder?.additional) {

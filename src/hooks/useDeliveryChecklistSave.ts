@@ -99,7 +99,7 @@ export async function saveFieldDeliveryChecklist(
 /**
  * A new Dispatch Order starts a fresh delivery: clears the previous round's
  * warehouse / received / serial / remarks cells, item photos and signed copy.
- * Survey and Modified-by-Admin quantities are kept. Admin only.
+ * Survey and Recommended-by-Project-Manager quantities are kept. Admin only.
  */
 export async function clearDeliveryProgress(task: Pick<SiteTask, 'id' | 'subtaskAnswers' | 'subtaskPhotos'>): Promise<void> {
   const writes: unknown[] = [];

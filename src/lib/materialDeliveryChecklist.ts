@@ -78,7 +78,7 @@ const PREFIX = 'dl:';
 /**
  * Cells per item, and who fills them:
  *   survey    — Required as per Survey (snapshot of the survey BOQ, saved with the task)
- *   modified  — Modified by Admin      (admin)
+ *   modified  — Recommended by Project Manager      (admin)
  *   warehouse — Warehouse Quantity     (admin)
  *   received / serial / remarks        (field engineer; photos under photoKey)
  */

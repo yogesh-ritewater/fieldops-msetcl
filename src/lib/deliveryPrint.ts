@@ -34,7 +34,7 @@ export function buildDeliveryPrintHtml(
   answers: Record<string, string>,
   surveyQty: Record<string, string | null>,
   printedAt: Date = new Date(),
-  /** Additional DO: print only the items with a Modified-by-Admin quantity. */
+  /** Additional DO: print only the items with a Recommended-by-Project-Manager quantity. */
   orderedOnly = false,
 ): string {
   const val = (item: string, f: Parameters<typeof answerKey>[1]) => (answers[answerKey(item, f)] ?? '').trim();
@@ -116,7 +116,7 @@ export function buildDeliveryPrintHtml(
       <col style="width:7.5%"><col style="width:7.5%"><col style="width:21%"><col style="width:16.5%">
     </colgroup>
     <thead><tr>
-      <th>S.No</th><th>Item</th><th>Unit</th><th>Required as per Survey</th><th>Modified by Admin</th>
+      <th>S.No</th><th>Item</th><th>Unit</th><th>Required as per Survey</th><th>Recommended by Project Manager</th>
       <th>Warehouse Dispatch Quantity</th><th>Received Quantity</th><th>Serial No.</th><th>Remarks</th>
     </tr></thead>
     <tbody>${rows}</tbody>
