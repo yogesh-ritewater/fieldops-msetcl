@@ -38,7 +38,7 @@ await testEnv.withSecurityRulesDisabled(async (ctx) => {
   await setDoc(doc(db, 'users', 'wh1'), { role: 'warehouse', active: true, name: 'WH Pune', warehouseId: 'pune' });
   await setDoc(doc(db, 'users', 'wh2'), { role: 'warehouse', active: true, name: 'WH Nagpur', warehouseId: 'nagpur' });
   await setDoc(doc(db, 'users', 'whNone'), { role: 'warehouse', active: true, name: 'WH unlinked', warehouseId: null });
-  await setDoc(doc(db, 'users', 'rep1'), { role: 'site_rep', active: true, name: 'Rep' });
+  await setDoc(doc(db, 'users', 'rep1'), { role: 'field', active: true, name: 'Other FE' });
   await setDoc(doc(db, 'users', 'f1'), { role: 'field', active: true, name: 'FE' });
 
   await setDoc(doc(db, 'warehouses', 'pune'), { name: 'Pune', archived: false });
@@ -75,12 +75,16 @@ await deny('warehouse lists all orders unfiltered', () => getDocs(collection(as(
 await allow('warehouse gets its own order', () => getDoc(doc(as('wh1'), 'dispatchOrders', 's1_matdel')));
 await deny('warehouse gets another warehouse\'s order', () => getDoc(doc(as('wh1'), 'dispatchOrders', 's2_matdel')));
 await deny('unlinked warehouse user gets an order', () => getDoc(doc(as('whNone'), 'dispatchOrders', 's1_matdel')));
-await allow('named Site Representative gets their order', () => getDoc(doc(as('rep1'), 'dispatchOrders', 's1_matdel')));
-await deny('field engineer gets an order', () => getDoc(doc(as('f1'), 'dispatchOrders', 's1_matdel')));
+await allow('FE assigned to the task gets its order', () => getDoc(doc(as('f1'), 'dispatchOrders', 's1_matdel')));
+await deny('unassigned user gets an order', () => getDoc(doc(as('rep1'), 'dispatchOrders', 's1_matdel')));
 await allow('admin gets any order', () => getDoc(doc(as('admin1'), 'dispatchOrders', 's2_matdel')));
 
 console.log('\n-- Dispatch Orders / warehouses: write --');
 await deny('warehouse edits its own order', () => updateDoc(doc(as('wh1'), 'dispatchOrders', 's1_matdel'), { warehouseId: 'nagpur' }));
+await allow('warehouse sets the dispatch date on its own order', () =>
+  updateDoc(doc(as('wh1'), 'dispatchOrders', 's1_matdel'), { dispatchDate: '2026-11-01', dispatchNote: null, updatedAt: new Date() }));
+await deny('warehouse sets the dispatch date on another order', () =>
+  updateDoc(doc(as('wh1'), 'dispatchOrders', 's2_matdel'), { dispatchDate: '2026-11-01', updatedAt: new Date() }));
 await deny('warehouse creates an order', () => setDoc(doc(as('wh1'), 'dispatchOrders', 's9'), { warehouseId: 'pune' }));
 await deny('warehouse edits a warehouse', () => updateDoc(doc(as('wh1'), 'warehouses', 'pune'), { name: 'x' }));
 await allow('admin creates an order', () => setDoc(doc(as('admin1'), 'dispatchOrders', 's9'), { siteId: 's9', warehouseId: 'pune' }));
@@ -100,7 +104,8 @@ await deny('warehouse writes photos', () =>
   updateDoc(doc(as('wh1'), 'siteTasks', 's1_matdel'), new FieldPath('subtaskPhotos', 'dl:rtu'), ['x']));
 await deny('warehouse writes another task on the same site', () => cell(as('wh1'), 's1_sitinst', 'dl:rtu:warehouse', '1'));
 await deny('warehouse writes ANOTHER warehouse\'s task', () => cell(as('wh1'), 's2_matdel', 'dl:rtu:warehouse', '1'));
-await deny('Site Representative writes a cell', () => cell(as('rep1'), 's1_matdel', 'dl:rtu:warehouse', '1'));
+await deny('another user writes a warehouse cell', () => cell(as('rep1'), 's1_matdel', 'dl:rtu:warehouse', '1'));
+await allow('warehouse writes the remarks history', () => cell(as('wh1'), 's1_matdel', 'dl:rtu:remarksLog', '[]'));
 await allow('admin writes any cell', () => cell(as('admin1'), 's1_matdel', 'dl:rtu:received', '1'));
 
 await testEnv.cleanup();
