@@ -62,23 +62,27 @@ export function WarehouseDashboardPage() {
       ) : (
         <div className="flex flex-col gap-3">
           {orders.map((o) => (
-            <div key={o.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-gray-200 bg-white p-4">
-              <Truck className="h-5 w-5 shrink-0 text-brand-blue" />
-              <div className="min-w-0 flex-1">
-                <p className="font-mono text-xs font-bold text-gray-900">{o.taskCode ?? o.siteCode}{o.additional && <span className="ml-2 rounded bg-purple-100 px-1.5 font-sans text-purple-700">Additional DO</span>}
+            <div key={o.id} className="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 sm:flex-row sm:items-center">
+              <div className="flex min-w-0 flex-1 items-start gap-3">
+                <Truck className="mt-0.5 h-5 w-5 shrink-0 text-brand-blue" />
+                <div className="min-w-0 flex-1">
+                  <p className="break-all font-mono text-xs font-bold text-gray-900">{o.taskCode ?? o.siteCode}</p>
                   {/* Status: Dispatched once a dispatch date is set, else pending. */}
-                  {o.dispatchDate
-                    ? <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 font-sans text-green-700">{dispatchBadge(o.dispatchDate)}</span>
-                    : <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 font-sans text-amber-700">Pending dispatch</span>}
-                </p>
-                <p className="font-semibold text-gray-900">{o.siteName}</p>
-                <p className="flex flex-wrap gap-x-3 text-xs text-gray-500">
-                  {o.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{o.city}</span>}
-                  {o.projectName && <span>{o.projectName}</span>}
-                  <span>DO created {formatDate(o.createdAt)}</span>
-                </p>
+                  <div className="mt-1 flex flex-wrap gap-1.5 text-xs">
+                    {o.additional && <span className="rounded bg-purple-100 px-1.5 py-0.5 text-purple-700">Additional DO</span>}
+                    {o.dispatchDate
+                      ? <span className="rounded-full bg-green-100 px-2 py-0.5 font-medium text-green-700">{dispatchBadge(o.dispatchDate)}</span>
+                      : <span className="rounded-full bg-amber-100 px-2 py-0.5 font-medium text-amber-700">Pending dispatch</span>}
+                  </div>
+                  <p className="mt-1 font-semibold text-gray-900">{o.siteName}</p>
+                  <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-gray-500">
+                    {o.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{o.city}</span>}
+                    {o.projectName && <span>{o.projectName}</span>}
+                    <span className="whitespace-nowrap">DO created {formatDate(o.createdAt)}</span>
+                  </p>
+                </div>
               </div>
-              <Button size="sm" onClick={() => setOpenOrder(o)} disabled={!o.taskId}>
+              <Button size="sm" className="w-full shrink-0 sm:w-auto" onClick={() => setOpenOrder(o)} disabled={!o.taskId}>
                 {o.taskId ? 'Open BOQ checklist' : 'No checklist yet'}
               </Button>
             </div>
