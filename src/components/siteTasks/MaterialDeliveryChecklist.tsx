@@ -101,7 +101,7 @@ export function MaterialDeliveryChecklist(props: Props) {
         className={cn(cellInput, 'text-center', missing(item, f) && f === 'received' && 'border-brand-red')}
       />
     ) : (
-      <span className="block text-left font-medium text-gray-900 lg:text-right">{val(item, f) || '—'}</span>
+      <span className="block text-left font-medium text-gray-900 lg:text-center">{val(item, f) || '—'}</span>
     );
 
   /** One item's cells. Rendered as a table row (tablet/desktop) or a card (phone). */
@@ -237,10 +237,10 @@ export function MaterialDeliveryChecklist(props: Props) {
                     ['S.No', 'w-10 text-center'],
                     ['Item', 'min-w-[170px] text-left'],
                     ['Unit', 'w-14 text-left'],
-                    ['Required as per Survey', 'w-[88px] text-right'],
-                    ['Recommended by Project Manager', 'w-[88px] text-right'],
-                    ['Warehouse Dispatch Quantity', 'w-[88px] text-right'],
-                    ['Received Quantity', 'w-[88px] text-right'],
+                    ['Required as per Survey', 'w-[88px] text-center'],
+                    ['Recommended by Project Manager', 'w-[88px] text-center'],
+                    ['Warehouse Dispatch Quantity', 'w-[88px] text-center'],
+                    ['Received Quantity', 'w-[88px] text-center'],
                     ['Serial No.', 'min-w-[170px] text-left'],
                     ['Received Photos', 'w-28 text-left'],
                     ['Remarks', 'min-w-[130px] text-left'],
@@ -261,7 +261,7 @@ export function MaterialDeliveryChecklist(props: Props) {
                       <td className={cn(td, 'font-medium text-gray-900')}>{item.label}</td>
                       <td className={cn(td, 'text-gray-500')}>{item.unit}</td>
                       {/* Read-only quantity columns are light grey; editable ones stay white. */}
-                      <td className={cn(td, 'bg-gray-100 text-right font-bold text-gray-900')}>{c.survey}</td>
+                      <td className={cn(td, 'bg-gray-100 text-center font-bold text-gray-900')}>{c.survey}</td>
                       <td className={cn(td, !canEditAdmin && 'bg-gray-100')}>{c.modified}</td>
                       <td className={cn(td, !canEditWarehouse && 'bg-gray-100')}>{c.warehouse}</td>
                       <td className={cn(td, !canEditField && 'bg-gray-100')}>{c.received}</td>
