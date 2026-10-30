@@ -18,6 +18,15 @@ import type { DispatchOrder } from '@/types';
  * Each opens the site's BOQ checklist, where the warehouse fills Warehouse
  * Quantity and Remarks only; every other column is read-only.
  */
+/** Badge text vs today: future → scheduled, today → today, past → dispatched. */
+function dispatchBadge(date: string): string {
+  const d = new Date();
+  const today = ;
+  if (date > today) return ;
+  if (date === today) return 'Dispatch today';
+  return '✓ Dispatched';
+}
+
 export function WarehouseDashboardPage() {
   const { currentUser } = useAuthStore();
   const { orders: allOrders, loading, error } = useWarehouseDispatchOrders(currentUser?.warehouseId);
@@ -55,7 +64,7 @@ export function WarehouseDashboardPage() {
                 <p className="font-mono text-xs font-bold text-gray-900">{o.taskCode ?? o.siteCode}{o.additional && <span className="ml-2 rounded bg-purple-100 px-1.5 font-sans text-purple-700">Additional DO</span>}
                   {/* Status: Dispatched once a dispatch date is set, else pending. */}
                   {o.dispatchDate
-                    ? <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 font-sans text-green-700">✓ Dispatched</span>
+                    ? <span className="ml-2 rounded-full bg-green-100 px-2 py-0.5 font-sans text-green-700">{dispatchBadge(o.dispatchDate)}</span>
                     : <span className="ml-2 rounded-full bg-amber-100 px-2 py-0.5 font-sans text-amber-700">Pending dispatch</span>}
                 </p>
                 <p className="font-semibold text-gray-900">{o.siteName}</p>
