@@ -310,10 +310,6 @@ export function MaterialDeliveryChecklist(props: Props) {
               })}
             </div>
 
-            {!compact && (
-              <SignedDeliverySection photos={photos} onPhotos={onPhotos} canEdit={canEditField} disabled={disabled}
-                taskCode={taskCode} taskId={taskId} siteCode={docInfo.siteCode} />
-            )}
           </div>
 
           {/* Footer */}
