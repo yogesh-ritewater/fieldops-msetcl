@@ -586,9 +586,7 @@ service cloud.firestore {
         allow create: if !isViewer() && (isAdmin()
           || get(/databases/$(database)/documents/siteTasks/$(taskId)).data.get('assignedTo', null)  == request.auth.uid
           || get(/databases/$(database)/documents/siteTasks/$(taskId)).data.get('approverUid', null) == request.auth.uid);
-        allow update: if false;   // entries are never edited
-        // Admin may clear a task's history (e.g. test runs, or when the task is deleted).
-        allow delete: if isAdmin();
+        allow update, delete: if false;   // immutable audit trail
       }
     }
 
