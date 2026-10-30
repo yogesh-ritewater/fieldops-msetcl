@@ -148,7 +148,8 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
       const n = await saveWarehouseCells(task, logChangedRemarks(stored, answers, 'warehouse', currentUser?.name ?? 'Warehouse'));
       showToast(n ? 'Saved' : 'No changes to save', 'success');
       setEdits({});
-      // Stay open: next step is Schedule dispatch date (enabled once saved).
+      // Back to the Dispatch Orders home after a successful save.
+      onClose();
     } catch (err) {
       console.error('[WarehouseChecklist] save failed:', err);
       showToast(err instanceof Error ? err.message : 'Could not save', 'error');

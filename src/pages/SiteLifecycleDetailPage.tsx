@@ -12,7 +12,7 @@ import { useSurveyReport } from '@/hooks/useSurveyReport';
 import { useSurveyUpdates } from '@/hooks/useSurveyUpdates';
 import { findApprovalStage } from '@/lib/approvalStages';
 import { useSiteDispatchOrder } from '@/hooks/useDispatchOrders';
-import { getDeliveryItems, answerKey } from '@/lib/materialDeliveryChecklist';
+import { SiteTaskDetailDrawer } from '@/components/siteTasks/SiteTaskDetailDrawer';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import type { LifecycleEntry } from '@/hooks/useSiteLifecycle';
@@ -181,12 +181,16 @@ function LinkCard({
 
 // ─── Detail body: a site task ─────────────────────────────────────────────────
 
-/** The task's Dispatch Order (main or Additional DO), if one exists, with its items. */
+/**
+ * The task's Dispatch Order (main or Additional DO), if one exists — its key
+ * details only. The item quantities live in the Bill of Quantity checklist,
+ * reached through the button (the task drawer, read-only) instead of being
+ * repeated here.
+ */
 function DispatchOrderBlock({ task }: { task: SiteTask }) {
   const { order } = useSiteDispatchOrder(task.id);
+  const [boqOpen, setBoqOpen] = useState(false);
   if (!order) return null;
-  const val = (k: string, f: Parameters<typeof answerKey>[1]) => task.subtaskAnswers?.[answerKey(k, f)]?.value ?? '';
-  const items = getDeliveryItems().filter((it) => val(it.key, 'modified') || val(it.key, 'warehouse') || val(it.key, 'received'));
   return (
     <div>
       <SectionHeading>{order.additional ? 'Additional DO' : 'Dispatch Order'}</SectionHeading>
@@ -196,26 +200,15 @@ function DispatchOrderBlock({ task }: { task: SiteTask }) {
         <Field label="Dispatch date"       value={order.dispatchDate ? new Date(order.dispatchDate + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : (order.dispatchNote || '—')} />
         <Field label="Task"                value={order.taskCode} />
       </div>
-      {items.length > 0 && (
-        <div className="mt-2 overflow-x-auto rounded-xl border border-gray-200">
-          <table className="w-full text-sm">
-            <thead className="bg-gray-50 text-xs text-gray-500">
-              <tr><th className="px-3 py-2 text-left">Item</th><th className="px-3 py-2 text-right">Recommended by Project Manager</th>
-                <th className="px-3 py-2 text-right">Warehouse Dispatch Qty</th><th className="px-3 py-2 text-right">Received</th></tr>
-            </thead>
-            <tbody>
-              {items.map((it) => (
-                <tr key={it.key} className="border-t border-gray-100">
-                  <td className="px-3 py-1.5">{it.label} <span className="text-xs text-gray-400">({it.unit})</span></td>
-                  <td className="px-3 py-1.5 text-right">{val(it.key, 'modified') || '—'}</td>
-                  <td className="px-3 py-1.5 text-right">{val(it.key, 'warehouse') || '—'}</td>
-                  <td className="px-3 py-1.5 text-right">{val(it.key, 'received') || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+      <div className="mt-2">
+        <LinkCard
+          icon={ClipboardList}
+          title="Bill of Quantity"
+          description="Open the checklist to see the Project Manager, warehouse dispatch and received quantities."
+          onClick={() => setBoqOpen(true)}
+        />
+      </div>
+      <SiteTaskDetailDrawer task={task} open={boqOpen} onClose={() => setBoqOpen(false)} readOnly />
     </div>
   );
 }
