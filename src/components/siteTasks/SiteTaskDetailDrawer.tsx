@@ -503,6 +503,35 @@ export function SiteTaskDetailDrawer({
               <TaskDispatchOrders task={task} templates={projects.find((p) => p.id === task.projectId)?.taskTemplates ?? []} />
             )}
 
+            {/* ── Bill of Quantity checklist ───────────────────────────── */}
+            {hasBoqChecklist && (
+              <section>
+                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
+                  Bill of Quantity
+                </h4>
+                <button
+                  type="button"
+                  onClick={openBoq}
+                  className="flex w-full items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-3 text-left hover:border-brand-blue hover:bg-blue-50/40"
+                >
+                  <ClipboardList className="h-5 w-5 shrink-0 text-brand-blue" />
+                  <span className="flex-1">
+                    <span className="block text-sm font-medium text-gray-900">Bill of Quantity checklist</span>
+                    <span className="block text-xs text-gray-500">
+                      {completedRows(
+                        Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value])),
+                        task.subtaskPhotos ?? {},
+                      )}/{getDeliveryItems().length} items received · survey, admin, warehouse & received quantities
+                    </span>
+                    {dispatchOrder && !dispatchOrder.released && !isReadOnly && (
+                      <span className="mt-1 block text-xs font-medium text-amber-700">Open and Save the BOQ to send the Dispatch Order to the warehouse.</span>
+                    )}
+                  </span>
+                  <span className="text-xs font-medium text-brand-blue">Open</span>
+                </button>
+              </section>
+            )}
+
             {/* ── Assignment ───────────────────────────────────────────── */}
             {/* Hidden in readOnly mode (Recent Activity context), and on tasks with
                 Dispatch Orders — there the FE is assigned in the DO form. */}
@@ -637,35 +666,6 @@ export function SiteTaskDetailDrawer({
                 </Button>
               </div>
             </section>
-            )}
-
-            {/* ── Bill of Quantity checklist ───────────────────────────── */}
-            {hasBoqChecklist && (
-              <section>
-                <h4 className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-3">
-                  Bill of Quantity
-                </h4>
-                <button
-                  type="button"
-                  onClick={openBoq}
-                  className="flex w-full items-center gap-3 rounded-lg border border-gray-200 bg-white px-3 py-3 text-left hover:border-brand-blue hover:bg-blue-50/40"
-                >
-                  <ClipboardList className="h-5 w-5 shrink-0 text-brand-blue" />
-                  <span className="flex-1">
-                    <span className="block text-sm font-medium text-gray-900">Bill of Quantity checklist</span>
-                    <span className="block text-xs text-gray-500">
-                      {completedRows(
-                        Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value])),
-                        task.subtaskPhotos ?? {},
-                      )}/{getDeliveryItems().length} items received · survey, admin, warehouse & received quantities
-                    </span>
-                    {dispatchOrder && !dispatchOrder.released && !isReadOnly && (
-                      <span className="mt-1 block text-xs font-medium text-amber-700">Open and Save the BOQ to send the Dispatch Order to the warehouse.</span>
-                    )}
-                  </span>
-                  <span className="text-xs font-medium text-brand-blue">Open</span>
-                </button>
-              </section>
             )}
 
             {/* ── Checklist ────────────────────────────────────────────── */}
