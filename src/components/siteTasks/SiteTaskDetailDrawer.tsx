@@ -138,15 +138,25 @@ export function SiteTaskDetailDrawer({
   );
   // Recommended by Project Manager starts pre-filled with the survey quantity (editable).
   // Not on an Additional DO, where only the items the admin orders get one.
-  const boqShown: Record<string, string> = { ...boqAnswers };
-  if (!dispatchOrder?.additional) {
-    for (const it of getDeliveryItems()) {
-      const mk = answerKey(it.key, 'modified');
-      if ((boqShown[mk] ?? '').trim()) continue;
-      const sv = (boqShown[answerKey(it.key, 'survey')] ?? '').trim() || (boqSurvey.quantities[it.key] ?? '');
-      if (sv) boqShown[mk] = sv;
-    }
-  }
+  // Filled ONCE when the checklist opens (and the survey is loaded), so the
+  // PM can clear or change a box afterwards — it never refills itself.
+  const prefilledRef = useRef(false);
+  useEffect(() => {
+    if (!boqOpen) { prefilledRef.current = false; return; }
+    if (prefilledRef.current || boqSurvey.loading || dispatchOrder?.additional) return;
+    prefilledRef.current = true;
+    setBoqAnswers((prev) => {
+      const next = { ...prev };
+      for (const it of getDeliveryItems()) {
+        const mk = answerKey(it.key, 'modified');
+        if ((next[mk] ?? '').trim()) continue;
+        const sv = (next[answerKey(it.key, 'survey')] ?? '').trim() || (boqSurvey.quantities[it.key] ?? '');
+        if (sv) next[mk] = sv;
+      }
+      return next;
+    });
+  }, [boqOpen, boqSurvey.loading, boqSurvey.quantities, dispatchOrder?.additional]);
+  const boqShown = boqAnswers;
 
   function openBoq() {
     if (!task) return;
