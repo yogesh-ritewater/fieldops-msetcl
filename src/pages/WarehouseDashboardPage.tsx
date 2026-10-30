@@ -21,10 +21,11 @@ import type { DispatchOrder } from '@/types';
 /** Badge text vs today: future → scheduled, today → today, past → dispatched. */
 function dispatchBadge(date: string): string {
   const d = new Date();
-  const today = ;
-  if (date > today) return ;
-  if (date === today) return 'Dispatch today';
-  return '✓ Dispatched';
+  const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const when = formatDate(new Date(date + 'T00:00:00'));
+  if (date > today) return `Scheduled for dispatch on ${when}`;
+  if (date === today) return 'Dispatching today';
+  return `✓ Dispatched on ${when}`;
 }
 
 export function WarehouseDashboardPage() {
@@ -72,7 +73,6 @@ export function WarehouseDashboardPage() {
                   {o.city && <span className="inline-flex items-center gap-1"><MapPin className="h-3 w-3" />{o.city}</span>}
                   {o.projectName && <span>{o.projectName}</span>}
                   <span>DO created {formatDate(o.createdAt)}</span>
-                  {o.dispatchDate && <span className="font-medium text-green-700">Dispatched {formatDate(new Date(o.dispatchDate + 'T00:00:00'))}</span>}
                 </p>
               </div>
               <Button size="sm" onClick={() => setOpenOrder(o)} disabled={!o.taskId}>
