@@ -164,10 +164,7 @@ export function SiteTaskDetailDrawer({
     try {
       const stored = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value]));
       const n = await saveDeliveryChecklist(task, logChangedRemarks(stored, boqShown, 'admin', currentUser?.name ?? 'Admin'), boqPhotos, boqSurvey.quantities);
-      if (dispatchOrder && !dispatchOrder.released) {
-        try { await releaseDispatchOrder(dispatchOrder.id); }
-        catch (err) { console.error('[saveBoq] release failed:', err); showToast('Saved, but could not forward to the warehouse: ' + (err instanceof Error ? err.message : ''), 'error'); }
-      }
+      if (dispatchOrder && !dispatchOrder.released) await releaseDispatchOrder(dispatchOrder.id);
       showToast(dispatchOrder && !dispatchOrder.released ? 'Saved — Dispatch Order sent to the warehouse' : n ? 'Bill of Quantity saved' : 'No changes to save', 'success');
       setBoqOpen(false);
     } catch (err) {
@@ -527,7 +524,7 @@ export function SiteTaskDetailDrawer({
                       )}/{getDeliveryItems().length} items received · survey, admin, warehouse & received quantities
                     </span>
                     {dispatchOrder && !dispatchOrder.released && !isReadOnly && (
-                      <span className="mt-1 block text-xs font-medium text-amber-700">Open, check and Save the BOQ — or forward it now:</span>
+                      <span className="mt-1 block text-xs font-medium text-amber-700">Open and Save the BOQ to send the Dispatch Order to the warehouse.</span>
                     )}
                     {dispatchOrder?.released && (
                       <span className="mt-1 block text-xs font-medium text-green-700">
@@ -538,16 +535,6 @@ export function SiteTaskDetailDrawer({
                   </span>
                   <span className="text-xs font-medium text-brand-blue">Open</span>
                 </button>
-                {dispatchOrder && !dispatchOrder.released && !isReadOnly && (
-                  <Button type="button" size="sm" className="mt-2 w-full bg-green-600 hover:bg-green-700" onClick={async () => {
-                    try {
-                      await releaseDispatchOrder(dispatchOrder.id);
-                      showToast(`Forwarded to ${dispatchOrder.warehouseName || 'the warehouse'}`, 'success');
-                    } catch (err) {
-                      showToast(err instanceof Error ? err.message : 'Could not forward', 'error');
-                    }
-                  }}>Forward to warehouse</Button>
-                )}
               </section>
             )}
 
