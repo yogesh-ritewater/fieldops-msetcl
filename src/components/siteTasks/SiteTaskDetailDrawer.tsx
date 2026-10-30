@@ -27,6 +27,7 @@ import {
   orderBy,
   Timestamp,
   writeBatch,
+  getDocs,
   increment,
 } from 'firebase/firestore';
 import { db }                  from '@/firebase/config';
@@ -381,11 +382,31 @@ export function SiteTaskDetailDrawer({
   // ── Archive ───────────────────────────────────────────────────────────────
   // Admin: delete the task for good, with its Dispatch Order (if any).
   const [deleting, setDeleting] = useState(false);
+  // Admin: delete every Submission History entry of this task.
+  async function deleteTaskHistory(taskId: string): Promise<void> {
+    const snap = await getDocs(collection(db, 'siteTasks', taskId, 'updates'));
+    for (let i = 0; i < snap.docs.length; i += 400) {
+      const b = writeBatch(db);
+      snap.docs.slice(i, i + 400).forEach((d) => b.delete(d.ref));
+      await b.commit();
+    }
+  }
+  const [clearingHistory, setClearingHistory] = useState(false);
+  async function handleClearHistory() {
+    if (!task || !window.confirm('Delete all Submission History of ' + task.taskCode + '? This cannot be undone.')) return;
+    setClearingHistory(true);
+    try { await deleteTaskHistory(task.id); showToast('History deleted', 'success'); }
+    catch (err) { showToast(err instanceof Error ? err.message : 'Could not delete the history', 'error'); }
+    finally { setClearingHistory(false); }
+  }
+
   async function handleDelete() {
     if (!task) return;
     if (!window.confirm('Delete task ' + task.taskCode + ' permanently? Its checklist and Dispatch Order are removed. This cannot be undone.')) return;
     setDeleting(true);
     try {
+      // History lives in a subcollection — it is not removed with the task itself.
+      await deleteTaskHistory(task.id);
       const batch = writeBatch(db);
       batch.delete(doc(db, 'siteTasks', task.id));
       batch.delete(doc(db, 'dispatchOrders', task.id));
@@ -802,6 +823,14 @@ export function SiteTaskDetailDrawer({
 
               {showHistory && (
                 <div className="mt-3">
+                  {currentUser?.role === 'admin' && !isReadOnly && history.length > 0 && (
+                    <div className="mb-2 flex justify-end">
+                      <button type="button" onClick={handleClearHistory} disabled={clearingHistory}
+                        className="inline-flex items-center gap-1 rounded border border-red-200 px-2 py-1 text-xs text-red-500 hover:bg-red-50">
+                        <Trash2 className="h-3.5 w-3.5" /> {clearingHistory ? 'Deleting…' : 'Clear history'}
+                      </button>
+                    </div>
+                  )}
                   {historyLoading ? (
                     <div className="flex flex-col gap-2">
                       {[...Array(2)].map((_, i) => (
