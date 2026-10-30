@@ -164,7 +164,10 @@ export function SiteTaskDetailDrawer({
     try {
       const stored = Object.fromEntries(Object.entries(task.subtaskAnswers ?? {}).map(([k, v]) => [k, v.value]));
       const n = await saveDeliveryChecklist(task, logChangedRemarks(stored, boqShown, 'admin', currentUser?.name ?? 'Admin'), boqPhotos, boqSurvey.quantities);
-      if (dispatchOrder && !dispatchOrder.released) await releaseDispatchOrder(dispatchOrder.id);
+      if (dispatchOrder && !dispatchOrder.released) {
+        try { await releaseDispatchOrder(dispatchOrder.id); }
+        catch (err) { console.error('[saveBoq] release failed:', err); showToast('Saved, but could not forward to the warehouse: ' + (err instanceof Error ? err.message : ''), 'error'); return; }
+      }
       showToast(dispatchOrder && !dispatchOrder.released ? 'Saved — Dispatch Order sent to the warehouse' : n ? 'Bill of Quantity saved' : 'No changes to save', 'success');
       setBoqOpen(false);
     } catch (err) {
