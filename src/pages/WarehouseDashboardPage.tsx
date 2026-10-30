@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MapPin, Truck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/components/ui/toast';
@@ -34,6 +34,9 @@ export function WarehouseDashboardPage() {
   // Only DOs the Project Manager has released (saved the BOQ checklist).
   const orders = allOrders.filter((o) => o.released);
   const [openOrder, setOpenOrder] = useState<DispatchOrder | null>(null);
+  // Re-render every minute so the dispatch badges follow the real date (e.g. past midnight).
+  const [, setTick] = useState(0);
+  useEffect(() => { const id = setInterval(() => setTick((t) => t + 1), 60_000); return () => clearInterval(id); }, []);
 
   if (!currentUser?.warehouseId) {
     return (
