@@ -526,6 +526,12 @@ export function SiteTaskDetailDrawer({
                     {dispatchOrder && !dispatchOrder.released && !isReadOnly && (
                       <span className="mt-1 block text-xs font-medium text-amber-700">Open and Save the BOQ to send the Dispatch Order to the warehouse.</span>
                     )}
+                    {dispatchOrder?.released && (
+                      <span className="mt-1 block text-xs font-medium text-green-700">
+                        ✓ Forwarded to {dispatchOrder.warehouseName || 'the warehouse'}
+                        {dispatchOrder.dispatchDate ? ` · Dispatched ${new Date(dispatchOrder.dispatchDate + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })}` : ' · Awaiting dispatch'}
+                      </span>
+                    )}
                   </span>
                   <span className="text-xs font-medium text-brand-blue">Open</span>
                 </button>
@@ -909,6 +915,10 @@ export function SiteTaskDetailDrawer({
             headerExtra={dispatchOrder && !dispatchOrder.released && !isReadOnly ? (
               <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-800">
                 Save to send this DO to the warehouse
+              </span>
+            ) : dispatchOrder?.released ? (
+              <span className="shrink-0 rounded-full bg-green-100 px-2.5 py-1 text-xs font-semibold text-green-800">
+                ✓ Forwarded to warehouse
               </span>
             ) : undefined}
             orderedOnly={dispatchOrder?.additional ?? false}
