@@ -334,6 +334,8 @@ export function SiteTaskDetailDrawer({
           userName:   currentUser.name,
           action:     'ASSIGN_SITE_TASK',
           detail:     `Assigned ${task.taskCode} to ${engineer.displayName}`,
+          engineerUid:  engineer.uid,
+          engineerName: engineer.displayName,
           siteTaskId: task.id,
           siteId:     task.siteId,
           projectId:  task.projectId,

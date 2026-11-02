@@ -1,4 +1,6 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
+import { collection, getDocs, query, where } from 'firebase/firestore';
+import { db } from '@/firebase/config';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, ChevronRight, MapPin, Search, SlidersHorizontal,
@@ -213,6 +215,56 @@ function DispatchOrderBlock({ task }: { task: SiteTask }) {
   );
 }
 
+/** Who the task was assigned to, every reassignment, and who finally did it (from the audit log). */
+function AssignmentHistory({ task }: { task: SiteTask }) {
+  type Row = { at: Date | null; name: string; by: string };
+  const [rows, setRows] = useState<Row[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    getDocs(query(collection(db, 'auditLog'), where('siteTaskId', '==', task.id)))
+      .then((snap) => {
+        const r = snap.docs.map((d) => d.data())
+          .filter((x) => x['action'] === 'ASSIGN_SITE_TASK' || x['action'] === 'BULK_ASSIGN_SITE_TASK')
+          .map((x) => ({
+            at: x['timestamp']?.toDate?.() ?? null,
+            // Older entries only carry the text "Assigned <code> to <name>".
+            name: x['engineerName'] ?? String(x['detail'] ?? '').replace(/^.* to /, '').replace(/ (.*) assigned.*$/, ''),
+            by: x['userName'] ?? '',
+          }))
+          .sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
+        if (live) setRows(r);
+      })
+      .catch(() => { if (live) setRows([]); });
+    return () => { live = false; };
+  }, [task.id]);
+  const doneBy = ['pending_approval', 'completed'].includes(task.status) ? task.assignedToName : null;
+  if (!rows || (rows.length === 0 && !doneBy)) return null;
+  return (
+    <div>
+      <SectionHeading>Assignment history</SectionHeading>
+      <div className="rounded-xl bg-gray-50 px-4 py-3">
+        <p className="mb-2 text-sm text-gray-700">
+          Assigned <b>{rows.length}</b> time{rows.length === 1 ? '' : 's'}
+          {rows.length > 1 && <> · reassigned <b>{rows.length - 1}</b> time{rows.length - 1 === 1 ? '' : 's'}</>}
+          {doneBy && <> · done by <b className="text-green-700">{doneBy}</b></>}
+        </p>
+        <ol className="flex flex-col gap-1.5">
+          {rows.map((r, i) => (
+            <li key={i} className="flex flex-wrap items-baseline gap-x-2 text-sm">
+              <span className="w-5 text-xs text-gray-400">{i + 1}.</span>
+              <span className="font-medium text-gray-900">{r.name || '—'}</span>
+              <span className="text-xs text-gray-500">
+                {r.at ? formatDateTime(r.at) : ''}{r.by ? ` · by ${r.by}` : ''}
+                {i === rows.length - 1 && <span className="ml-1 rounded bg-blue-50 px-1.5 text-brand-blue">current</span>}
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
 function SiteTaskBody({ task }: { task: SiteTask }) {
   // Mounted only while its row is selected, so this opens exactly one history
   // listener — the one the user is looking at.
@@ -245,6 +297,7 @@ function SiteTaskBody({ task }: { task: SiteTask }) {
       </div>
 
       <DispatchOrderBlock task={task} />
+      <AssignmentHistory task={task} />
 
       {task.blockedReason && (
         <div className="rounded-xl border border-red-100 bg-red-50 px-4 py-3">

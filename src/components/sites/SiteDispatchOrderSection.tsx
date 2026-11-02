@@ -10,7 +10,7 @@ import { deleteDispatchOrder, saveDispatchOrder, useSiteDispatchOrder } from '@/
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useDeliveryItems } from '@/hooks/useDeliveryItems';
 import { useFieldEngineers } from '@/hooks/useFieldEngineers';
-import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
+import { addDoc, collection, doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db } from '@/firebase/config';
 import { useSiteActions } from '@/hooks/useSiteActions';
 import { useSiteSurveyBoq } from '@/hooks/useSiteSurveyBoq';
@@ -21,6 +21,18 @@ import { useSiteTasks } from '@/hooks/useSiteTasks';
 import type { Site, SiteTask, TaskTemplate } from '@/types';
 
 const NONE = '__none__';
+
+/** Logs an FE assignment made from the DO forms (shown in the Lifecycle assignment history). */
+async function logAssignment(task: { id: string; taskCode: string; siteId: string; projectId?: string },
+  fe: { uid: string; displayName: string; engineerCode?: string | null }, by: { uid: string; name: string }) {
+  try {
+    await addDoc(collection(db, 'auditLog'), {
+      timestamp: serverTimestamp(), uid: by.uid, userName: by.name, action: 'ASSIGN_SITE_TASK',
+      detail: `Assigned ${task.taskCode} to ${fe.displayName}`, engineerUid: fe.uid, engineerName: fe.displayName,
+      engineerCode: fe.engineerCode ?? null, siteTaskId: task.id, siteId: task.siteId, projectId: task.projectId ?? null,
+    });
+  } catch (err) { console.warn('[DO] assignment audit failed:', err); }
+}
 
 /**
  * Site panel → Dispatch Order (admin). One DO per site: the warehouse that
@@ -142,6 +154,7 @@ function DispatchOrderCard({ site, boqTask }: { site: Site; boqTask: SiteTask })
           assignedTo: fe.uid, assignedToName: fe.displayName, assignedToCode: fe.engineerCode ?? null,
           updatedAt: serverTimestamp(),
         });
+        await logAssignment(boqTask, fe, { uid: currentUser.uid, name: currentUser.name });
       }
       // Copy the survey quantities onto the checklist (only cells not yet set).
       if (boqTask && !survey.loading) {
@@ -300,6 +313,7 @@ function AdditionalDoDialog({ site, template, seq, onClose }: {
           assignedTo: fe.uid, assignedToName: fe.displayName, assignedToCode: fe.engineerCode ?? null,
           updatedAt: serverTimestamp(),
         });
+        await logAssignment({ id: taskId, taskCode, siteId: site.id, projectId: site.projectId }, fe, { uid: currentUser.uid, name: currentUser.name });
       }
       showToast('Additional DO created', 'success');
       onClose();
