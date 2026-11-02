@@ -116,7 +116,7 @@ export function buildDeliveryPrintHtml(
   <table>
     <colgroup>
       <col style="width:4%"><col style="width:26%"><col style="width:5%"><col style="width:7.5%"><col style="width:7.5%">
-      <col style="width:7.5%"><col style="width:7.5%"><col style="width:13%"><col style="width:22%">
+      <col style="width:7.5%"><col style="width:7.5%"><col style="width:10%"><col style="width:25%">
     </colgroup>
     <thead><tr>
       <th>S.No</th><th>Item</th><th>Unit</th><th>Required as per Survey</th><th>Recommended by Project Manager</th>
