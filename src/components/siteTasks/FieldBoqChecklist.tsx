@@ -62,6 +62,7 @@ export function FieldBoqChecklist({ task, open, onClose, readOnly = false, onSub
     projectName: task.projectName, city: task.city, warehouseName: order?.warehouseName ?? null,
     dispatchDate: order?.dispatchDate ?? null,
     dispatchNote: order?.dispatchNote ?? null,
+    fieldEngineer: task.assignedToName ?? null,
   };
   const ordered = order?.additional ?? false;
 

@@ -187,7 +187,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
         city: order.city,
         warehouseName: order.warehouseName,
         siteRepName: order.siteRepName,
-        dispatchDate: dispatchDate || null, dispatchNote: dispatchNote || null,
+        dispatchDate: dispatchDate || null, dispatchNote: dispatchNote || null, fieldEngineer: task?.assignedToName ?? null,
       }}
       headerExtra={(
         <>
@@ -224,7 +224,7 @@ function WarehouseChecklist({ order, onClose }: { order: DispatchOrder; onClose:
             const ok = openDeliveryPrint(buildDeliveryPrintHtml({
               siteName: order.siteName, siteCode: order.siteCode, taskCode: order.taskCode ?? '',
               projectName: order.projectName, city: order.city,
-              warehouseName: order.warehouseName, siteRepName: order.siteRepName, dispatchDate: dispatchDate || null, dispatchNote: dispatchNote || null,
+              warehouseName: order.warehouseName, siteRepName: order.siteRepName, dispatchDate: dispatchDate || null, dispatchNote: dispatchNote || null, fieldEngineer: task?.assignedToName ?? null,
             }, answers, surveyQty, new Date(), order.additional));
             if (!ok) showToast('Allow pop-ups to download the PDF', 'error');
           }}>Download PDF</Button>

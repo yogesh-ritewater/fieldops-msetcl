@@ -986,6 +986,7 @@ export function SiteTaskDetailDrawer({
               siteRepName: dispatchOrder?.siteRepName ?? null,
               dispatchDate: dispatchOrder?.dispatchDate ?? null,
               dispatchNote: dispatchOrder?.dispatchNote ?? null,
+              fieldEngineer: task.assignedToName ?? null,
             }}
             footer={isReadOnly ? undefined : (
               <>

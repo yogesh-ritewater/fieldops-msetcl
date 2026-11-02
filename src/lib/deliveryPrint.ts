@@ -24,6 +24,8 @@ export interface DeliveryPrintInfo {
   dispatchDate?: string | null;
   /** Reason printed when there is no dispatch date. */
   dispatchNote?: string | null;
+  /** Field Engineer who filled the received quantities (the task's assignee). */
+  fieldEngineer?: string | null;
 }
 
 const esc = (v: string) =>
@@ -67,6 +69,7 @@ export function buildDeliveryPrintHtml(
     ...(info.siteRepName ? [['Site Representative', info.siteRepName]] : []),
     // Always printed; '—' until the warehouse sets it.
     ['Dispatch date', info.dispatchDate ? new Date(info.dispatchDate + 'T00:00:00').toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : (info.dispatchNote || '—')],
+    ['Field Engineer', info.fieldEngineer || '—'],
     ['Printed on', date],
   ].map(([k, v]) => `<div><b>${esc(k)}:</b> ${esc(v)}</div>`).join('');
 
@@ -112,8 +115,8 @@ export function buildDeliveryPrintHtml(
   <div class="meta">${meta}</div>
   <table>
     <colgroup>
-      <col style="width:4%"><col style="width:23%"><col style="width:5%"><col style="width:7.5%"><col style="width:7.5%">
-      <col style="width:7.5%"><col style="width:7.5%"><col style="width:21%"><col style="width:16.5%">
+      <col style="width:4%"><col style="width:26%"><col style="width:5%"><col style="width:7.5%"><col style="width:7.5%">
+      <col style="width:7.5%"><col style="width:7.5%"><col style="width:13%"><col style="width:22%">
     </colgroup>
     <thead><tr>
       <th>S.No</th><th>Item</th><th>Unit</th><th>Required as per Survey</th><th>Recommended by Project Manager</th>
