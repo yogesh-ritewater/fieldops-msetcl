@@ -228,7 +228,9 @@ function AssignmentHistory({ task }: { task: SiteTask }) {
           .map((x) => ({
             at: x['timestamp']?.toDate?.() ?? null,
             // Older entries only carry the text "Assigned <code> to <name>".
-            name: x['engineerName'] ?? String(x['detail'] ?? '').replace(/^.* to /, '').replace(/ (.*) assigned.*$/, ''),
+            name: x['engineerName'] ?? (x['action'] === 'BULK_ASSIGN_SITE_TASK'
+              ? String(x['detail'] ?? '').replace(/ \(.*$/, '')            // "<name> (<code>) assigned to …"
+              : String(x['detail'] ?? '').replace(/^.* to /, '')),        // "Assigned <code> to <name>"
             by: x['userName'] ?? '',
           }))
           .sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
