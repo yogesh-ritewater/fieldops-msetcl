@@ -70,7 +70,7 @@ export function BoqReportPage() {
                   {listOpen && (
                     <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold',
                       picked ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-brand-blue')}>
-                      {shown.length} / {zoneRows.length} selected
+                      {shown.length}/{zoneRows.length} selected
                     </span>
                   )}
                   <button type="button" onClick={() => setListOpen((v) => !v)} aria-label={listOpen ? 'Collapse' : 'Expand'}
@@ -94,7 +94,7 @@ export function BoqReportPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-gray-700">
               {zone === 'all' ? 'All zones' : zone}
-              <span className="ml-2 font-normal text-gray-500">· {fmt(shown.length)}{zone !== 'all' && picked ? ` / ${zoneRows.length}` : ''} substation{shown.length === 1 ? '' : 's'} selected</span>
+              <span className="ml-2 font-normal text-gray-500">· {fmt(shown.length)}/{fmt(zone === 'all' ? rows.length : zoneRows.length)} substations selected</span>
             </h3>
             <button type="button" onClick={() => setBreakdown((v) => !v)} disabled={shown.length === 0}
               className={cn('rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-40',
