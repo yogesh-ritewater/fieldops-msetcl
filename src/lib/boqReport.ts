@@ -1,61 +1,57 @@
 import { useEffect, useState } from 'react';
-import { collection, doc, onSnapshot, writeBatch } from 'firebase/firestore';
+import { collection, onSnapshot } from 'firebase/firestore';
 import { db } from '@/firebase/config';
+import { mapSurveyReport } from '@/hooks/useSurveyReport';
+import { SUPPLY_BOQ_MASTER } from '@/lib/boqMaster';
 
 /**
- * BOQ Report — the survey BOQ (required-to-supply quantities) per substation,
- * stored in Firestore `boqReport/{SAP}` so it can be filtered, totalled and
- * tracked. Admin writes; admin and viewer read (firestore.rules).
+ * BOQ Report — live from the survey reports: one row per substation (its
+ * latest survey), with the "Required to supply" quantity of every supply BOQ
+ * item. Columns come from SUPPLY_BOQ_MASTER, so nothing here is hard-coded.
  */
-export const BOQ_REPORT_ITEMS = [
-  { key: 'rtu',          label: 'RTU',                       unit: 'No.' },
-  { key: 'router',       label: 'Router',                    unit: 'No.' },
-  { key: 'gps',          label: 'GPS',                       unit: 'No.' },
-  { key: 'switch10',     label: 'Switch 10-port',            unit: 'No.' },
-  { key: 'switch16',     label: 'Switch 16-port',            unit: 'No.' },
-  { key: 'networkPanel', label: 'Network panel',             unit: 'No.' },
-  { key: 'frtu',         label: 'FRTU',                      unit: 'No.' },
-  { key: 'mfm',          label: 'MFM',                       unit: 'No.' },
-  { key: 'cmr',          label: 'CMR',                       unit: 'No.' },
-  { key: 'tpt',          label: 'TPI/TPT',                   unit: 'No.' },
-  { key: 'cat6',         label: 'CAT6',                      unit: 'm' },
-  { key: 'powerCable',   label: 'Power cable',               unit: 'm' },
-  { key: 'controlCable', label: '12C×1.5 control cable',     unit: 'm' },
-] as const;
-export type BoqReportItemKey = (typeof BOQ_REPORT_ITEMS)[number]['key'];
+export const BOQ_REPORT_ITEMS = SUPPLY_BOQ_MASTER.map((m) => ({ key: m.itemKey, label: m.item, unit: m.unit }));
 
 export interface BoqReportRow {
-  id: string;            // = SAP code
-  sno: number;
+  id: string;            // survey id
+  siteId: string;
   zone: string;
   substation: string;
+  siteCode: string;
   sap: string;
-  surveyDate: string;
-  qty: Record<BoqReportItemKey, number>;
-  confidence: string;    // High / Medium / Low
-  notes: string;
+  surveyDate: Date | null;
+  surveyor: string;
+  status: string;        // survey status (pending / submitted / approved …)
+  qty: Record<string, number>;
 }
 
 export function useBoqReport() {
   const [state, setState] = useState<{ rows: BoqReportRow[]; loading: boolean; error: string | null }>(
     { rows: [], loading: true, error: null });
   useEffect(() => onSnapshot(
-    collection(db, 'boqReport'),
-    (snap) => setState({
-      rows: snap.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<BoqReportRow, 'id'>) }))
-        .sort((a, b) => a.sno - b.sno),
-      loading: false, error: null,
-    }),
+    collection(db, 'surveyReports'),
+    (snap) => {
+      // Latest survey per substation.
+      const latest = new Map<string, ReturnType<typeof mapSurveyReport>>();
+      for (const d of snap.docs) {
+        const s = mapSurveyReport(d.id, d.data());
+        const prev = latest.get(s.siteId);
+        if (!prev || s.updatedAt.getTime() > prev.updatedAt.getTime()) latest.set(s.siteId, s);
+      }
+      const rows = [...latest.values()].map((s) => ({
+        id: s.id,
+        siteId: s.siteId,
+        zone: s.zone ?? '—',
+        substation: s.siteName,
+        siteCode: s.siteCode,
+        sap: s.sapCode ?? '',
+        surveyDate: s.surveyDate ?? null,
+        surveyor: s.surveyorName ?? s.assignedToName ?? '',
+        status: String(s.status ?? ''),
+        qty: Object.fromEntries((s.boqSupply ?? []).map((l) => [l.itemKey, l.notApplicable ? 0 : Number(l.requiredToSupply ?? 0) || 0])),
+      })).sort((a, b) => a.zone.localeCompare(b.zone) || a.substation.localeCompare(b.substation));
+      setState({ rows, loading: false, error: null });
+    },
     (err) => setState({ rows: [], loading: false, error: err.message }),
   ), []);
   return state;
-}
-
-/** Writes rows keyed by SAP (existing SAPs are overwritten). */
-export async function saveBoqReportRows(rows: Omit<BoqReportRow, 'id'>[]): Promise<void> {
-  for (let i = 0; i < rows.length; i += 400) {
-    const batch = writeBatch(db);
-    rows.slice(i, i + 400).forEach((r) => batch.set(doc(db, 'boqReport', r.sap), r));
-    await batch.commit();
-  }
 }
