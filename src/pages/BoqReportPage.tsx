@@ -73,7 +73,7 @@ export function BoqReportPage() {
                     {listOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
                   </button>
                 </div>
-                {listOpen && <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                {listOpen && <div className="grid max-h-40 grid-cols-1 gap-x-6 gap-y-1.5 overflow-y-auto pr-1 sm:grid-cols-2 lg:grid-cols-3">
                   {zoneRows.map((r) => (
                     <label key={r.id} className="flex min-w-0 items-center gap-2 text-sm text-gray-700">
                       <input type="checkbox" className="h-4 w-4 shrink-0" checked={!picked || picked.has(r.id)} onChange={() => toggleSs(r.id)} />
