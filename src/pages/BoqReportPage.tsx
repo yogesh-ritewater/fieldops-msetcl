@@ -67,10 +67,12 @@ export function BoqReportPage() {
                     <input type="checkbox" className="h-4 w-4" checked={!picked} onChange={() => setPicked(picked ? null : new Set())} />
                     All substations in {zone}
                   </label>
-                  <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold',
-                    picked ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-brand-blue')}>
-                    {shown.length} / {zoneRows.length} selected
-                  </span>
+                  {listOpen && (
+                    <span className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold',
+                      picked ? 'bg-amber-100 text-amber-800' : 'bg-blue-100 text-brand-blue')}>
+                      {shown.length} / {zoneRows.length} selected
+                    </span>
+                  )}
                   <button type="button" onClick={() => setListOpen((v) => !v)} aria-label={listOpen ? 'Collapse' : 'Expand'}
                     className="rounded-md p-1 text-gray-500 hover:bg-gray-200">
                     {listOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
@@ -92,7 +94,7 @@ export function BoqReportPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-semibold text-gray-700">
               {zone === 'all' ? 'All zones' : zone}
-              <span className="ml-2 font-normal text-gray-500">· {fmt(shown.length)} substation{shown.length === 1 ? '' : 's'}</span>
+              <span className="ml-2 font-normal text-gray-500">· {fmt(shown.length)}{zone !== 'all' && picked ? ` / ${zoneRows.length}` : ''} substation{shown.length === 1 ? '' : 's'} selected</span>
             </h3>
             <button type="button" onClick={() => setBreakdown((v) => !v)} disabled={shown.length === 0}
               className={cn('rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-40',
