@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { BOQ_REPORT_ITEMS, useBoqReport } from '@/lib/boqReport';
 
@@ -15,6 +16,7 @@ export function BoqReportPage() {
   // Substations picked inside the selected zone (null = all of them).
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [breakdown, setBreakdown] = useState(false);
+  const [listOpen, setListOpen] = useState(true);   // substation checklist expanded
 
   const zones = useMemo(() => [...new Set(rows.map((r) => r.zone))].sort(), [rows]);
   const zoneRows = useMemo(() => rows.filter((r) => r.zone === zone), [rows, zone]);
@@ -60,11 +62,18 @@ export function BoqReportPage() {
             </div>
             {zone !== 'all' && (
               <div className="rounded-lg bg-gray-50 p-3">
-                <label className="mb-2 flex items-center gap-2 text-sm font-semibold text-gray-800">
-                  <input type="checkbox" className="h-4 w-4" checked={!picked} onChange={() => setPicked(picked ? null : new Set())} />
-                  All substations in {zone} ({zoneRows.length})
-                </label>
-                <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
+                <div className={cn('flex items-center gap-2', listOpen && 'mb-2')}>
+                  <label className="flex flex-1 items-center gap-2 text-sm font-semibold text-gray-800">
+                    <input type="checkbox" className="h-4 w-4" checked={!picked} onChange={() => setPicked(picked ? null : new Set())} />
+                    All substations in {zone} ({zoneRows.length})
+                    {picked && <span className="font-normal text-gray-500">· {shown.length} selected</span>}
+                  </label>
+                  <button type="button" onClick={() => setListOpen((v) => !v)} aria-label={listOpen ? 'Collapse' : 'Expand'}
+                    className="rounded-md p-1 text-gray-500 hover:bg-gray-200">
+                    {listOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+                  </button>
+                </div>
+                {listOpen && <div className="grid grid-cols-1 gap-x-6 gap-y-1.5 sm:grid-cols-2 lg:grid-cols-3">
                   {zoneRows.map((r) => (
                     <label key={r.id} className="flex min-w-0 items-center gap-2 text-sm text-gray-700">
                       <input type="checkbox" className="h-4 w-4 shrink-0" checked={!picked || picked.has(r.id)} onChange={() => toggleSs(r.id)} />
@@ -72,7 +81,7 @@ export function BoqReportPage() {
                       <span className="shrink-0 font-mono text-[11px] text-gray-400">{r.sap || r.siteCode}</span>
                     </label>
                   ))}
-                </div>
+                </div>}
               </div>
             )}
           </div>
