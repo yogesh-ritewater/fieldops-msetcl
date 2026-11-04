@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { formatDate } from '@/lib/taskUtils';
 import { BOQ_REPORT_ITEMS, useBoqReport } from '@/lib/boqReport';
 
 const fmt = (n: number) => n.toLocaleString('en-IN');
@@ -116,22 +115,6 @@ export function BoqReportPage() {
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="border-t-2 border-gray-300 text-xs text-gray-600">
-                <tr>
-                  <td className="sticky left-0 z-10 w-[240px] min-w-[240px] bg-white px-3 py-1.5 font-semibold">Survey date</td>
-                  <td className="sticky left-[240px] z-10 bg-white" />
-                  <td className="sticky left-[304px] z-10 bg-white shadow-[2px_0_0_#cbd5e1]" />
-                  <td />
-                  {shown.map((r) => <td key={r.id} className="whitespace-nowrap px-2 py-1.5 text-center">{r.surveyDate ? formatDate(r.surveyDate) : '—'}</td>)}
-                </tr>
-                <tr>
-                  <td className="sticky left-0 z-10 w-[240px] min-w-[240px] bg-white px-3 py-1.5 font-semibold">Status</td>
-                  <td className="sticky left-[240px] z-10 bg-white" />
-                  <td className="sticky left-[304px] z-10 bg-white shadow-[2px_0_0_#cbd5e1]" />
-                  <td />
-                  {shown.map((r) => <td key={r.id} className="px-2 py-1.5 text-center">{r.status ? pretty(r.status) : '—'}</td>)}
-                </tr>
-              </tfoot>
             </table>
           </div>
         </>
