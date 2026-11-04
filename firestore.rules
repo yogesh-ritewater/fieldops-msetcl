@@ -384,6 +384,12 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // BOQ Report — survey BOQ per substation (doc id = SAP code).
+    match /boqReport/{sap} {
+      allow read: if isAdmin() || isViewer();
+      allow write: if isAdmin();
+    }
+
     match /auditLog/{logId} {
       allow read: if isAdmin() || isViewer();
       // Viewers take no auditable action, so they write no audit entries.

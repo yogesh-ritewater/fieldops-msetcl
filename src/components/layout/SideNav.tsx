@@ -40,6 +40,7 @@ const adminItems = [
   { to: '/sites',       label: 'Sites',     Icon: MapPin },
   { to: '/team',        label: 'Engineers', Icon: Users },
   { to: '/reports',     label: 'Reports',   Icon: BarChart2 },
+  { to: '/boq-report',  label: 'BOQ Report', Icon: ClipboardList },
 ];
 
 // The read-only observer gets the admin screens minus the reviewing ones — a

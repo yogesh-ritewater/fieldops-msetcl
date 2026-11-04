@@ -9,6 +9,7 @@ import { DashboardPage } from '@/pages/DashboardPage';
 import { TasksPage }    from '@/pages/TasksPage';
 import { TeamPage }     from '@/pages/TeamPage';
 import { ReportsPage }  from '@/pages/ReportsPage';
+import { BoqReportPage } from '@/pages/BoqReportPage';
 import { SettingsPage } from '@/pages/SettingsPage';
 import { ProjectsPage } from '@/pages/ProjectsPage';
 import { SitesPage }    from '@/pages/SitesPage';
@@ -269,6 +270,15 @@ export default function App() {
               element={
                 <ProtectedRoute allowRoles={['admin', 'viewer']}>
                   <ReportsPage />
+                </ProtectedRoute>
+              }
+            />
+            {/* BOQ Report — survey BOQ per substation (admin writes, viewer reads). */}
+            <Route
+              path="/boq-report"
+              element={
+                <ProtectedRoute allowRoles={['admin', 'viewer']}>
+                  <BoqReportPage />
                 </ProtectedRoute>
               }
             />
