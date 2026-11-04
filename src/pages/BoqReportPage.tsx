@@ -55,7 +55,7 @@ export function BoqReportPage() {
             <div className="flex flex-wrap gap-1.5">
               <button type="button" className={chip(zone === 'all')} onClick={() => pickZone('all')}>All zones ({rows.length})</button>
               {zones.map((z) => (
-                <button key={z} type="button" className={chip(zone === z)} onClick={() => pickZone(z)}>
+                <button key={z} type="button" className={chip(zone === z)} onClick={() => pickZone(z)} onDoubleClick={() => setListOpen((v) => !v)} title="Double-click to show / hide its substations">
                   {z} ({rows.filter((r) => r.zone === z).length})
                 </button>
               ))}
