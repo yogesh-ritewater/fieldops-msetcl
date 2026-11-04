@@ -57,10 +57,18 @@ export function BoqReportPage() {
               {zones.map((z) => (
                 <button key={z} type="button" className={chip(zone === z)} onClick={() => pickZone(z)} onDoubleClick={() => setListOpen((v) => !v)} title="Double-click to show / hide its substations">
                   {z} ({rows.filter((r) => r.zone === z).length})
+                  {zone === z && (
+                    <span role="button" tabIndex={0} aria-label={listOpen ? 'Hide substations' : 'Show substations'}
+                      onClick={(e) => { e.stopPropagation(); setListOpen((v) => !v); }}
+                      className="ml-1 inline-flex align-middle">
+                      {listOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+                    </span>
+                  )}
                 </button>
               ))}
             </div>
-            {zone !== 'all' && (
+            {/* Collapsed: the whole substation box hides; reopen from the zone pill's arrow (or double-click). */}
+            {zone !== 'all' && listOpen && (
               <div className="rounded-lg bg-gray-50 p-3">
                 <div className={cn('flex items-center gap-2', listOpen && 'mb-2')}>
                   <label className="flex flex-1 items-center gap-2 text-sm font-semibold text-gray-800">
