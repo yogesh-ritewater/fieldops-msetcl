@@ -92,9 +92,10 @@ export function BoqReportPage() {
             <table className="border-collapse text-sm">
               <thead className="bg-[#1f3a5f] text-xs text-white">
                 <tr>
-                  <th className="sticky left-0 z-10 min-w-[220px] bg-[#1f3a5f] px-3 py-2 text-left">Item</th>
+                  {/* Item and Total stay fixed while the substations scroll. */}
+                  <th className="sticky left-0 z-10 w-[240px] min-w-[240px] bg-[#1f3a5f] px-3 py-2 text-left">Item</th>
+                  <th className="sticky left-[240px] z-10 w-[90px] min-w-[90px] bg-[#16304f] px-3 py-2 text-center shadow-[2px_0_0_#cbd5e1]">Total</th>
                   <th className="px-2 py-2 text-center">Unit</th>
-                  <th className="bg-[#16304f] px-3 py-2 text-center">Total</th>
                   <th className="px-2 py-2 text-center">Avg</th>
                   {shown.map((r) => (
                     <th key={r.id} className="min-w-[110px] px-2 py-2 text-center align-bottom font-medium" title={`${r.zone} · ${r.surveyor}`}>
@@ -107,9 +108,9 @@ export function BoqReportPage() {
               <tbody>
                 {BOQ_REPORT_ITEMS.map((it, i) => (
                   <tr key={it.key} className="border-t border-gray-100 hover:bg-gray-50">
-                    <td className="sticky left-0 z-10 bg-white px-3 py-1.5 font-medium text-gray-900">{i + 1}. {it.label}</td>
+                    <td className="sticky left-0 z-10 w-[240px] min-w-[240px] bg-white px-3 py-1.5 font-medium text-gray-900">{i + 1}. {it.label}</td>
+                    <td className="sticky left-[240px] z-10 w-[90px] min-w-[90px] bg-blue-50 px-3 py-1.5 text-center font-bold shadow-[2px_0_0_#cbd5e1]">{fmt(totals[it.key])}</td>
                     <td className="px-2 py-1.5 text-center text-gray-500">{it.unit}</td>
-                    <td className="bg-blue-50 px-3 py-1.5 text-center font-bold">{fmt(totals[it.key])}</td>
                     <td className="px-2 py-1.5 text-center text-xs italic text-gray-500">{shown.length ? (totals[it.key] / shown.length).toFixed(1) : '—'}</td>
                     {shown.map((r) => (
                       <td key={r.id} className="px-2 py-1.5 text-center">{fmt(r.qty[it.key] ?? 0)}</td>
@@ -119,13 +120,15 @@ export function BoqReportPage() {
               </tbody>
               <tfoot className="border-t-2 border-gray-300 text-xs text-gray-600">
                 <tr>
-                  <td className="sticky left-0 z-10 bg-white px-3 py-1.5 font-semibold">Survey date</td>
-                  <td colSpan={3} />
+                  <td className="sticky left-0 z-10 w-[240px] min-w-[240px] bg-white px-3 py-1.5 font-semibold">Survey date</td>
+                  <td className="sticky left-[240px] z-10 bg-white shadow-[2px_0_0_#cbd5e1]" />
+                  <td colSpan={2} />
                   {shown.map((r) => <td key={r.id} className="whitespace-nowrap px-2 py-1.5 text-center">{r.surveyDate ? formatDate(r.surveyDate) : '—'}</td>)}
                 </tr>
                 <tr>
-                  <td className="sticky left-0 z-10 bg-white px-3 py-1.5 font-semibold">Status</td>
-                  <td colSpan={3} />
+                  <td className="sticky left-0 z-10 w-[240px] min-w-[240px] bg-white px-3 py-1.5 font-semibold">Status</td>
+                  <td className="sticky left-[240px] z-10 bg-white shadow-[2px_0_0_#cbd5e1]" />
+                  <td colSpan={2} />
                   {shown.map((r) => <td key={r.id} className="px-2 py-1.5 text-center">{r.status ? pretty(r.status) : '—'}</td>)}
                 </tr>
               </tfoot>
