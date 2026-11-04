@@ -87,49 +87,46 @@ export function BoqReportPage() {
             ))}
           </div>
 
-          {/* Substation-wise table */}
+          {/* Item-wise table: BOQ items down the side, substations across */}
           <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
-            <table className="w-full min-w-[1400px] border-collapse text-sm">
+            <table className="border-collapse text-sm">
               <thead className="bg-[#1f3a5f] text-xs text-white">
                 <tr>
-                  <th className="px-2 py-2 text-left">#</th>
-                  <th className="px-2 py-2 text-left">Zone</th>
-                  <th className="px-2 py-2 text-left">Substation</th>
-                  <th className="px-2 py-2 text-left">SAP</th>
-                  <th className="px-2 py-2 text-left">Survey date</th>
-                  <th className="px-2 py-2 text-left">Surveyor</th>
-                  <th className="px-2 py-2 text-left">Status</th>
-                  {BOQ_REPORT_ITEMS.map((it) => (
-                    <th key={it.key} className="px-2 py-2 text-center">{it.label}{it.unit === 'm' ? ' (m)' : ''}</th>
+                  <th className="sticky left-0 z-10 min-w-[220px] bg-[#1f3a5f] px-3 py-2 text-left">Item</th>
+                  <th className="px-2 py-2 text-center">Unit</th>
+                  <th className="bg-[#16304f] px-3 py-2 text-center">Total</th>
+                  <th className="px-2 py-2 text-center">Avg</th>
+                  {shown.map((r) => (
+                    <th key={r.id} className="min-w-[110px] px-2 py-2 text-center align-bottom font-medium" title={`${r.zone} · ${r.surveyor}`}>
+                      <span className="block leading-tight">{r.substation}</span>
+                      <span className="block font-mono text-[10px] text-blue-200">{r.sap || r.siteCode}</span>
+                    </th>
                   ))}
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r, i) => (
-                  <tr key={r.id} className="border-t border-gray-100 hover:bg-gray-50">
-                    <td className="px-2 py-1.5 text-gray-500">{i + 1}</td>
-                    <td className="px-2 py-1.5">{r.zone}</td>
-                    <td className="px-2 py-1.5 font-medium text-gray-900">{r.substation}</td>
-                    <td className="px-2 py-1.5 font-mono text-xs">{r.sap || r.siteCode}</td>
-                    <td className="whitespace-nowrap px-2 py-1.5 text-gray-600">{r.surveyDate ? formatDate(r.surveyDate) : '—'}</td>
-                    <td className="px-2 py-1.5 text-gray-600">{r.surveyor || '—'}</td>
-                    <td className="whitespace-nowrap px-2 py-1.5 text-xs text-gray-600">{r.status ? pretty(r.status) : '—'}</td>
-                    {BOQ_REPORT_ITEMS.map((it) => (
-                      <td key={it.key} className="px-2 py-1.5 text-center">{fmt(r.qty[it.key] ?? 0)}</td>
+                {BOQ_REPORT_ITEMS.map((it, i) => (
+                  <tr key={it.key} className="border-t border-gray-100 hover:bg-gray-50">
+                    <td className="sticky left-0 z-10 bg-white px-3 py-1.5 font-medium text-gray-900">{i + 1}. {it.label}</td>
+                    <td className="px-2 py-1.5 text-center text-gray-500">{it.unit}</td>
+                    <td className="bg-blue-50 px-3 py-1.5 text-center font-bold">{fmt(totals[it.key])}</td>
+                    <td className="px-2 py-1.5 text-center text-xs italic text-gray-500">{shown.length ? (totals[it.key] / shown.length).toFixed(1) : '—'}</td>
+                    {shown.map((r) => (
+                      <td key={r.id} className="px-2 py-1.5 text-center">{fmt(r.qty[it.key] ?? 0)}</td>
                     ))}
                   </tr>
                 ))}
               </tbody>
-              <tfoot className="border-t-2 border-gray-300 bg-blue-50 font-bold">
+              <tfoot className="border-t-2 border-gray-300 text-xs text-gray-600">
                 <tr>
-                  <td className="px-2 py-2" colSpan={7}>TOTAL — {shown.length} substation{shown.length === 1 ? '' : 's'}</td>
-                  {BOQ_REPORT_ITEMS.map((it) => <td key={it.key} className="px-2 py-2 text-center">{fmt(totals[it.key])}</td>)}
+                  <td className="sticky left-0 z-10 bg-white px-3 py-1.5 font-semibold">Survey date</td>
+                  <td colSpan={3} />
+                  {shown.map((r) => <td key={r.id} className="whitespace-nowrap px-2 py-1.5 text-center">{r.surveyDate ? formatDate(r.surveyDate) : '—'}</td>)}
                 </tr>
-                <tr className="text-xs font-medium italic text-gray-600">
-                  <td className="px-2 py-1.5" colSpan={7}>Average per substation</td>
-                  {BOQ_REPORT_ITEMS.map((it) => (
-                    <td key={it.key} className="px-2 py-1.5 text-center">{shown.length ? (totals[it.key] / shown.length).toFixed(1) : '—'}</td>
-                  ))}
+                <tr>
+                  <td className="sticky left-0 z-10 bg-white px-3 py-1.5 font-semibold">Status</td>
+                  <td colSpan={3} />
+                  {shown.map((r) => <td key={r.id} className="px-2 py-1.5 text-center">{r.status ? pretty(r.status) : '—'}</td>)}
                 </tr>
               </tfoot>
             </table>
