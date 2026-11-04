@@ -80,11 +80,9 @@ export function BoqReportPage() {
           </div>
 
           {/* Item-wise totals for the filtered substations */}
+          {/* Item totals are in the table's Total column; only the count up here. */}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
             <SummaryCard label="Substations" value={fmt(shown.length)} />
-            {BOQ_REPORT_ITEMS.map((it) => (
-              <SummaryCard key={it.key} label={`${it.label} (${it.unit})`} value={fmt(totals[it.key])} />
-            ))}
           </div>
 
           {/* Item-wise table: BOQ items down the side, substations across */}
