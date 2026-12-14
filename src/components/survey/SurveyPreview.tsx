@@ -893,14 +893,10 @@ export function ApprovedBoqRemarks({ data }: { data: SurveyReport['approvedBoqIm
     { label: 'Remark', value: data?.remark },
     { label: 'Final Remark', value: data?.finalRemark },
   ].filter((x) => x.value && x.value.trim());
-  if (!data) return null;
+  if (!items.length) return null;
   return (
     <div className="flex flex-col gap-1">
-      {/* Quantities came from the Approved BOQ sheet, entered by an admin — not typed by the surveyor. */}
-      <span className="self-start rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
-        Added by Admin
-      </span>
-      {items.length > 0 && <SubHeading>Remarks (Approved BOQ)</SubHeading>}
+      <SubHeading>Remarks (Approved BOQ)</SubHeading>
       {items.map((x) => (
         <div key={x.label} className="text-sm">
           <span className="text-xs text-gray-500">{x.label}</span>
