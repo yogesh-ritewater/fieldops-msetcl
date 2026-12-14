@@ -887,6 +887,26 @@ function CableRunsSection({ cableRuns, difficultRunsNotes }: { cableRuns: Survey
  * "existing" cell reads n/a rather than an em-dash, so a reviewer can tell
  * "question doesn't apply" from "nobody answered".
  */
+/** Remark / Final Remark from the Approved BOQ sheet — renders nothing on surveys without one. */
+export function ApprovedBoqRemarks({ data }: { data: SurveyReport['approvedBoqImport'] }) {
+  const items = [
+    { label: 'Remark', value: data?.remark },
+    { label: 'Final Remark', value: data?.finalRemark },
+  ].filter((x) => x.value && x.value.trim());
+  if (!items.length) return null;
+  return (
+    <div className="flex flex-col gap-1">
+      <SubHeading>Remarks (Approved BOQ)</SubHeading>
+      {items.map((x) => (
+        <div key={x.label} className="text-sm">
+          <span className="text-xs text-gray-500">{x.label}</span>
+          <p className="whitespace-pre-line text-gray-800">{x.value}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function BoqTable({ title, master, lines }: { title: string; master: readonly BoqMasterItem[]; lines: SurveyBoqLine[] }) {
   return (
     <div className="flex flex-col gap-1">
@@ -1264,6 +1284,7 @@ export function SurveyPreview({
         <div className="flex flex-col gap-3">
           <SectionHeading>{heading.boq}</SectionHeading>
           <BoqTable title="Supply" master={SUPPLY_BOQ_MASTER} lines={survey.boqSupply} />
+          <ApprovedBoqRemarks data={survey.approvedBoqImport} />
         </div>
 
         {/* The Confirmation checkboxes, removed from the form. Only a TICKED

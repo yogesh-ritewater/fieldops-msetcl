@@ -31,6 +31,14 @@ function toQty(raw: string): number | null {
   return raw === '' ? null : Math.max(0, Number(raw));
 }
 
+/** Unanswered line for a master item — same shape createEmptyBoqLines() seeds. */
+function blankLine(item: BoqMasterItem): SurveyBoqLine {
+  return {
+    sr: item.sr, itemKey: item.itemKey, existingUsable: null, requiredToSupply: null,
+    remarks: null, notApplicable: false, autoDerived: item.autoDerived,
+  };
+}
+
 // ─── One BOQ section (Supply or Service) — stacked cards, matched by itemKey ───
 
 function BoqSection({
@@ -45,6 +53,13 @@ function BoqSection({
   readOnly:      boolean;
 }) {
   function updateLine(itemKey: string, patch: Partial<SurveyBoqLine>) {
+    // A master item added after this survey was created has no stored line
+    // yet (e.g. controlCable12C) — append it on first edit instead of dropping the edit.
+    if (!lines.some((l) => l.itemKey === itemKey)) {
+      const item = master.find((m) => m.itemKey === itemKey);
+      if (item) onChangeLines([...lines, { ...blankLine(item), ...patch }]);
+      return;
+    }
     onChangeLines(lines.map((l) => (l.itemKey === itemKey ? { ...l, ...patch } : l)));
   }
 
@@ -59,7 +74,9 @@ function BoqSection({
         // Matched by itemKey, never array position — createEmptyBoqLines()
         // seeds exactly one line per master item, but the master (not the
         // stored array's order) is always the source of truth for what to render.
-        const line = lines.find((l) => l.itemKey === item.itemKey);
+        // Items added to the master later (not required) still render on older
+        // surveys, as a blank line; required items keep the old behaviour.
+        const line = lines.find((l) => l.itemKey === item.itemKey) ?? (item.required ? undefined : blankLine(item));
         if (!line) return null;
 
         const cableType  = CABLE_HINT_BY_ITEM_KEY[item.itemKey];

@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { ArrowLeft, X } from 'lucide-react';
-import { BoqTable } from '@/components/survey/SurveyPreview';
+import { ApprovedBoqRemarks, BoqTable } from '@/components/survey/SurveyPreview';
 import { SUPPLY_BOQ_MASTER } from '@/lib/boqMaster';
 import { Button } from '@/components/ui/button';
 import type { SurveyReport } from '@/types';
@@ -95,6 +95,7 @@ export function BoqReviewPanel({
             so Save as PDF still emits the full table rather than a clipped one. */}
         <div className="overflow-x-auto print:overflow-visible">
           <BoqTable title="Supply" master={SUPPLY_BOQ_MASTER} lines={survey.boqSupply} />
+          <ApprovedBoqRemarks data={survey.approvedBoqImport} />
         </div>
       </div>
     </div>

@@ -556,6 +556,7 @@ export function mapSurveyReport(id: string, data: Record<string, any>): SurveyRe
     },
     boqSupply:      (data['boqSupply']  ?? []).map(mapBoqLine),
     boqService:     (data['boqService'] ?? []).map(mapBoqLine),
+    approvedBoqImport: data['approvedBoqImport'] ?? null,
     boqChecks: {
       quantitiesCrossCheckedAgainstAnnexureI: data['boqChecks']?.quantitiesCrossCheckedAgainstAnnexureI ?? false,
       markedUpSldAttached:                    data['boqChecks']?.markedUpSldAttached                    ?? false,

@@ -132,6 +132,12 @@ export const SUPPLY_BOQ_MASTER: readonly BoqMasterItem[] = [
   // derivable input at all and was direct entry.
   { sr: 12, itemKey: 'tapPositionTransducer', item: 'Transformer Tap position transducer',        unit: 'Nos.', required: true, hasExistingUsable: true, autoDerived: true, derivedFromTransformerPredicate: 'needsNewTpt',
     guidance: 'Suggested from Transformer Details — transformers whose existing TPT is not working, or is working but has no Modbus. Adjust if needed.' },
+
+  // Added 2026-12-14 (Approved BOQ sheet has a "12C×1.5 control cable (m)" column).
+  // required: false so surveys made before this item existed are never blocked
+  // on Submit; StepBoq lets them fill it even though their stored lines lack it.
+  { sr: 13, itemKey: 'controlCable12C',       item: 'Control cable (12C × 1.5 sq.mm)',            unit: 'm',    required: false, hasExistingUsable: true, autoDerived: false, remarksHint: 'route notes',
+    guidance: 'Measure 12-core 1.5 sq.mm control cable route length in metres, if required.' },
 ] as const;
 
 // ---- Service Part (6 items) -------------------------------------------------

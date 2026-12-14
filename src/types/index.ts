@@ -1542,6 +1542,14 @@ export interface SurveyInfrastructure {
  * two booleans below exist to keep provenance in the stored document rather
  * than only on screen.
  */
+export interface SurveyApprovedBoqImport {
+  source:      string;
+  importedAt:  string;
+  surveyor:    string;
+  remark:      string | null;
+  finalRemark: string | null;
+}
+
 export interface SurveyBoqLine {
   sr: number;
   itemKey: string;              // stable key from the BOQ master (see src/lib/boqMaster.ts)
@@ -1787,6 +1795,11 @@ export interface SurveyReport {
   infrastructure: SurveyInfrastructure;
   boqSupply: SurveyBoqLine[];
   boqService: SurveyBoqLine[];
+  /**
+   * Set only by scripts/importApprovedBoq.mjs (Approved BOQ sheet, 2026-12-14):
+   * the sheet's Remark / Final Remark for this site. Absent on every other survey.
+   */
+  approvedBoqImport?: SurveyApprovedBoqImport | null;
   boqChecks: SurveyBoqChecks;
   /**
    * Section I's named-slot photographs.
